@@ -3,30 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Riri 18th Birthday Cake</title>
+  <title>Happy Birthday Riri • 18</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
       height: 100%;
-      background: #060609;
+      background: #050508;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       font-family: system-ui, -apple-system, sans-serif;
-      color: #f6efe4;
+      color: #fff6fa;
       overflow: hidden;
       touch-action: none;
     }
 
     .win-box {
-      width: min(92vw, 520px);
+      width: min(92vw, 540px);
       border: 1px solid rgba(255, 255, 255, 0.25);
       border-radius: 10px;
       overflow: hidden;
-      background: #07070c;
-      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.85);
+      background: #06060b;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9);
     }
 
     .win-bar {
@@ -52,337 +52,103 @@
       width: 100%;
       aspect-ratio: 1 / 1;
       display: block;
-      cursor: pointer;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
     }
   </style>
 </head>
 <body>
   <div class="win-box">
     <div class="win-bar">
-      <span>🎂 Riri • 18</span>
+      <span>🎂 RIRI • 18</span>
       <div class="win-btns">
         <span>—</span>
         <span>□</span>
         <span>✕</span>
       </div>
     </div>
-    <canvas id="c" width="400" height="400"></canvas>
+    <canvas id="c" width="440" height="440"></canvas>
   </div>
 
   <script>
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
 
-    const TIP_X = 200;
-    const TIP_Y = 122;
+    const W = 440;
+    const H = 440;
+    const TIP_X = 220;
+    const TIP_Y = 128;
 
-    let lighterX = 325;
-    let lighterY = 320;
-    let dragging = false;
+    let lighterX = 355;
+    let lighterY = 355;
+    let dragTarget = null; // "lighter" or popper index
+
     let lit = false;
     let litTimer = 0;
     let smokeTimer = 0;
 
+    // Long colorful party poppers that can be dragged or clicked to burst
     const poppers = [
-      { x: 52, y: 325, popped: false },
-      { x: 348, y: 325, popped: false }
+      { x: 56, y: 345, angle: -0.68, c1: "#ff3b8d", c2: "#ffe066", popped: false, popFlash: 0 },
+      { x: 384, y: 345, angle: 0.68, c1: "#38bdf8", c2: "#f472b6", popped: false, popFlash: 0 }
     ];
 
     const confetti = [];
-    const colors = ["#ff6fa8", "#ffd166", "#7be0ad", "#8ecae6", "#f7a8ff", "#ff8c69"];
+    const vividColors = [
+      "#ff3b8d", "#ffd000", "#00e5ff", "#a855f7",
+      "#22c55e", "#ff6b2b", "#ff85c0", "#fde047"
+    ];
 
     function burstConfetti(px, py, dx) {
-      for (let i = 0; i < 36; i++) {
+      for (let i = 0; i < 45; i++) {
         confetti.push({
           x: px,
           y: py,
-          vx: dx * (1.5 + Math.random() * 4) + (Math.random() - 0.5) * 3,
-          vy: -2.5 - Math.random() * 4.5,
-          g: 0.14,
-          size: 4 + Math.floor(Math.random() * 4),
-          color: colors[i % colors.length],
+          vx: dx * (1.8 + Math.random() * 4.5) + (Math.random() - 0.5) * 3.5,
+          vy: -3.0 - Math.random() * 5.0,
+          g: 0.15,
+          w: 4 + Math.floor(Math.random() * 4),
+          h: 6 + Math.floor(Math.random() * 5),
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.25,
+          color: vividColors[i % vividColors.length],
           alpha: 1
         });
       }
     }
 
     function drawDecor(t) {
-      // Top bunting flags
-      ctx.strokeStyle = "rgba(255,245,230,0.45)";
-      ctx.lineWidth = 2;
+      // Top colorful bunting flags
+      ctx.strokeStyle = "rgba(255, 240, 250, 0.55)";
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.moveTo(20, 28);
-      ctx.quadraticCurveTo(200, 62, 380, 28);
+      ctx.moveTo(22, 26);
+      ctx.quadraticCurveTo(220, 62, 418, 26);
       ctx.stroke();
 
-      const flagCols = ["#ff75a8", "#ffd166", "#7bdff2", "#b892ff", "#ff9ebb", "#9bf6ff"];
+      const flagCols = ["#ff3b8d", "#ffd000", "#00e5ff", "#c084fc", "#4ade80", "#fb923c", "#f472b6", "#38bdf8"];
       for (let i = 0; i < 8; i++) {
         const u = (i + 0.5) / 8;
-        const fx = (1 - u) * (1 - u) * 20 + 2 * (1 - u) * u * 200 + u * u * 380;
-        const fy = (1 - u) * (1 - u) * 28 + 2 * (1 - u) * u * 62 + u * u * 28;
+        const fx = (1 - u) * (1 - u) * 22 + 2 * (1 - u) * u * 220 + u * u * 418;
+        const fy = (1 - u) * (1 - u) * 26 + 2 * (1 - u) * u * 62 + u * u * 26;
         ctx.fillStyle = flagCols[i % flagCols.length];
         ctx.beginPath();
-        ctx.moveTo(fx - 12, fy);
-        ctx.lineTo(fx + 12, fy);
-        ctx.lineTo(fx, fy + 20);
+        ctx.moveTo(fx - 13, fy);
+        ctx.lineTo(fx + 13, fy);
+        ctx.lineTo(fx, fy + 22);
         ctx.closePath();
         ctx.fill();
       }
 
-      // Balloons
-      const b1y = 95 + Math.sin(t * 2) * 5;
-      ctx.fillStyle = "#ff7aa8";
+      // Vivid balloons on sides
+      const b1y = 92 + Math.sin(t * 2.2) * 6;
+      ctx.fillStyle = "#ff3b8d";
       ctx.beginPath();
-      ctx.ellipse(42, b1y, 16, 20, 0, 0, Math.PI * 2);
+      ctx.ellipse(42, b1y, 17, 21, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.35)";
+      ctx.fillStyle = "#ff99c8";
       ctx.beginPath();
-      ctx.moveTo(42, b1y + 20);
-      ctx.lineTo(40, b1y + 55);
-      ctx.stroke();
-
-      const b2y = 105 + Math.cos(t * 1.8) * 5;
-      ctx.fillStyle = "#a78bfa";
-      ctx.beginPath();
-      ctx.ellipse(358, b2y, 16, 20, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.35)";
-      ctx.beginPath();
-      ctx.moveTo(358, b2y + 20);
-      ctx.lineTo(360, b2y + 55);
-      ctx.stroke();
-    }
-
-    function drawStrawberry(x, y) {
-      ctx.fillStyle = "#3b9c4a";
-      ctx.fillRect(x - 5, y - 10, 10, 4);
-      ctx.fillStyle = "#e63956";
-      ctx.beginPath();
-      ctx.ellipse(x, y, 8, 9, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#ffe599";
-      ctx.fillRect(x - 3, y - 2, 2, 2);
-      ctx.fillRect(x + 2, y - 1, 2, 2);
-      ctx.fillRect(x - 1, y + 3, 2, 2);
-    }
-
-    function drawCake() {
-      // Bottom layer
-      ctx.fillStyle = "#edd8b7";
-      ctx.fillRect(85, 255, 230, 62);
-
-      // Strawberry jam middle layer
-      ctx.fillStyle = "#d92b4b";
-      ctx.fillRect(85, 233, 230, 22);
-
-      // Top layer
-      ctx.fillStyle = "#f0dcb9";
-      ctx.fillRect(85, 182, 230, 51);
-
-      // Pink frosting top & drips
-      ctx.fillStyle = "#eb9ec9";
-      ctx.fillRect(85, 162, 230, 26);
-
-      const drips = [100, 128, 158, 188, 225, 255, 282];
-      for (let i = 0; i < drips.length; i++) {
-        const dh = 18 + (i % 3) * 10;
-        ctx.fillRect(drips[i], 184, 12, dh);
-      }
-
-      // Cake border
-      ctx.strokeStyle = "#6e4259";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(85, 162, 230, 155);
-
-      // Strawberries
-      drawStrawberry(112, 286);
-      drawStrawberry(156, 288);
-      drawStrawberry(244, 288);
-      drawStrawberry(288, 286);
-      drawStrawberry(125, 154);
-      drawStrawberry(275, 154);
-
-      // Text on cake
-      ctx.fillStyle = "#5c1630";
-      ctx.font = "bold 22px monospace";
-      ctx.textAlign = "center";
-      ctx.fillText("18", 200, 214);
-
-      ctx.fillStyle = "#7a1c3d";
-      ctx.font = "bold 16px sans-serif";
-      ctx.fillText("كل عام وانتي بخير ريري", 200, 308);
-    }
-
-    function drawCandleAndFlame(t, dt) {
-      // Candle
-      ctx.fillStyle = "#9ec5f8";
-      ctx.fillRect(194, 130, 12, 32);
-      ctx.fillStyle = "#f7fbff";
-      ctx.fillRect(194, 136, 12, 6);
-      ctx.fillRect(194, 148, 12, 6);
-
-      // Wick
-      ctx.fillStyle = "#382c26";
-      ctx.fillRect(199, 122, 2, 8);
-
-      if (lit) {
-        litTimer += dt;
-        if (litTimer >= 4.5) {
-          lit = false;
-          litTimer = 0;
-          smokeTimer = 2.8;
-        }
-      }
-
-      if (lit) {
-        const sway = Math.sin(t * 18) * 2;
-        ctx.fillStyle = "rgba(255, 195, 80, 0.22)";
-        ctx.beginPath();
-        ctx.arc(TIP_X + sway, TIP_Y - 14, 20, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#ff7b1c";
-        ctx.beginPath();
-        ctx.ellipse(TIP_X + sway, TIP_Y - 14, 7, 13, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#fff49c";
-        ctx.beginPath();
-        ctx.ellipse(TIP_X + sway, TIP_Y - 12, 3.5, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      if (smokeTimer > 0) {
-        smokeTimer = Math.max(0, smokeTimer - dt);
-        for (let i = 0; i < 8; i++) {
-          const sy = TIP_Y - 10 - i * 11 - (2.8 - smokeTimer) * 12;
-          const sx = TIP_X + Math.sin(t * 4 + i) * 10;
-          ctx.fillStyle = `rgba(225, 230, 242, ${(smokeTimer / 2.8) * 0.45})`;
-          ctx.beginPath();
-          ctx.arc(sx, sy, 4 + i * 0.6, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    }
-
-    function drawLighter(t) {
-      ctx.fillStyle = "#c8d0dc";
-      ctx.fillRect(lighterX + 5, lighterY - 10, 14, 10);
-
-      ctx.fillStyle = "#e89ac5";
-      ctx.fillRect(lighterX, lighterY, 24, 38);
-      ctx.fillStyle = "#f7c3e0";
-      ctx.fillRect(lighterX + 3, lighterY + 3, 5, 32);
-
-      const nearCandle = Math.hypot((lighterX + 12) - TIP_X, (lighterY - 10) - TIP_Y) < 42;
-      if (dragging || nearCandle || lit) {
-        const f = Math.sin(t * 24) * 2;
-        ctx.fillStyle = "#ff8c24";
-        ctx.beginPath();
-        ctx.ellipse(lighterX + 14, lighterY - 18 + f * 0.4, 5, 9, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#fff394";
-        ctx.beginPath();
-        ctx.ellipse(lighterX + 14, lighterY - 16 + f * 0.4, 2.5, 5, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    function drawPoppers() {
-      for (const p of poppers) {
-        ctx.fillStyle = "#f59ec7";
-        ctx.fillRect(p.x - 10, p.y, 20, 28);
-        ctx.fillStyle = "#ffd166";
-        ctx.fillRect(p.x - 10, p.y + 18, 20, 5);
-      }
-    }
-
-    function drawConfetti() {
-      for (let i = confetti.length - 1; i >= 0; i--) {
-        const cf = confetti[i];
-        cf.x += cf.vx;
-        cf.y += cf.vy;
-        cf.vy += cf.g;
-        cf.alpha -= 0.012;
-        if (cf.alpha <= 0 || cf.y > 410) {
-          confetti.splice(i, 1);
-          continue;
-        }
-        ctx.globalAlpha = Math.max(0, cf.alpha);
-        ctx.fillStyle = cf.color;
-        ctx.fillRect(cf.x, cf.y, cf.size, cf.size);
-        ctx.globalAlpha = 1;
-      }
-    }
-
-    function checkLight() {
-      const dist = Math.hypot((lighterX + 12) - TIP_X, (lighterY - 12) - TIP_Y);
-      if (dist < 38) {
-        lit = true;
-        litTimer = 0;
-        smokeTimer = 0;
-      }
-    }
-
-    function getPos(e) {
-      const r = canvas.getBoundingClientRect();
-      return {
-        x: ((e.clientX - r.left) / r.width) * 400,
-        y: ((e.clientY - r.top) / r.height) * 400
-      };
-    }
-
-    canvas.addEventListener("pointerdown", (e) => {
-      const pos = getPos(e);
-
-      for (const p of poppers) {
-        if (Math.hypot(pos.x - p.x, pos.y - (p.y + 14)) < 36) {
-          p.popped = true;
-          burstConfetti(p.x, p.y, p.x < 200 ? 1 : -1);
-          return;
-        }
-      }
-
-      dragging = true;
-      lighterX = Math.max(60, Math.min(315, pos.x - 12));
-      lighterY = Math.max(60, Math.min(350, pos.y - 10));
-      checkLight();
-    });
-
-    canvas.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
-      const pos = getPos(e);
-      lighterX = Math.max(60, Math.min(315, pos.x - 12));
-      lighterY = Math.max(60, Math.min(350, pos.y - 10));
-      checkLight();
-    });
-
-    canvas.addEventListener("pointerup", () => {
-      dragging = false;
-      checkLight();
-    });
-
-    let prev = null;
-    function frame(now) {
-      if (prev === null) prev = now;
-      const dt = Math.min(0.05, (now - prev) / 1000);
-      prev = now;
-      const t = now / 1000;
-
-      ctx.fillStyle = "#07070c";
-      ctx.fillRect(0, 0, 400, 400);
-
-      drawDecor(t);
-      drawCake();
-      drawCandleAndFlame(t, dt);
-      drawPoppers();
-      drawLighter(t);
-      drawConfetti();
-
-      requestAnimationFrame(frame);
-    }
-
-    requestAnimationFrame(frame);
-  </script>
-</body>
-</html>
+      ctx.ellipse(37, b1y - 6, 4, 7, -0.3, 0, Math
