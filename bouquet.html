@@ -9,26 +9,22 @@
     html, body {
       width: 100%;
       height: 100%;
-      background: #050508;
+      background: #06060b;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       font-family: system-ui, -apple-system, sans-serif;
-      color: #fff6fa;
       overflow: hidden;
       touch-action: none;
     }
-
     .win-box {
-      width: min(92vw, 540px);
+      width: min(92vw, 520px);
       border: 1px solid rgba(255, 255, 255, 0.25);
       border-radius: 10px;
       overflow: hidden;
-      background: #06060b;
+      background: #0b0b14;
       box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9);
     }
-
     .win-bar {
       display: flex;
       align-items: center;
@@ -40,23 +36,17 @@
       font-weight: 600;
       user-select: none;
     }
-
     .win-btns {
       display: flex;
       gap: 6px;
       font-size: 0.75rem;
       opacity: 0.8;
     }
-
     canvas {
       width: 100%;
       aspect-ratio: 1 / 1;
       display: block;
-      cursor: grab;
-    }
-
-    canvas:active {
-      cursor: grabbing;
+      cursor: pointer;
     }
   </style>
 </head>
@@ -70,85 +60,288 @@
         <span>✕</span>
       </div>
     </div>
-    <canvas id="c" width="440" height="440"></canvas>
+    <canvas id="c" width="400" height="400"></canvas>
   </div>
 
   <script>
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
 
-    const W = 440;
-    const H = 440;
-    const TIP_X = 220;
-    const TIP_Y = 128;
+    const TIP_X = 200;
+    const TIP_Y = 122;
 
-    let lighterX = 355;
-    let lighterY = 355;
-    let dragTarget = null; // "lighter" or popper index
-
+    let lighterX = 325;
+    let lighterY = 322;
+    let mode = null; // null | "lighter" | 0 | 1
     let lit = false;
     let litTimer = 0;
     let smokeTimer = 0;
 
-    // Long colorful party poppers that can be dragged or clicked to burst
     const poppers = [
-      { x: 56, y: 345, angle: -0.68, c1: "#ff3b8d", c2: "#ffe066", popped: false, popFlash: 0 },
-      { x: 384, y: 345, angle: 0.68, c1: "#38bdf8", c2: "#f472b6", popped: false, popFlash: 0 }
+      { x: 52, y: 318, angle: -0.65, c1: "#ff3b8d", c2: "#ffe066" },
+      { x: 348, y: 318, angle: 0.65, c1: "#38bdf8", c2: "#f472b6" }
     ];
 
     const confetti = [];
-    const vividColors = [
-      "#ff3b8d", "#ffd000", "#00e5ff", "#a855f7",
-      "#22c55e", "#ff6b2b", "#ff85c0", "#fde047"
-    ];
+    const vividColors = ["#ff3b8d", "#ffd000", "#00e5ff", "#a855f7", "#22c55e", "#ff6b2b"];
 
     function burstConfetti(px, py, dx) {
-      for (let i = 0; i < 45; i++) {
+      for (let i = 0; i < 40; i++) {
         confetti.push({
           x: px,
           y: py,
-          vx: dx * (1.8 + Math.random() * 4.5) + (Math.random() - 0.5) * 3.5,
-          vy: -3.0 - Math.random() * 5.0,
-          g: 0.15,
-          w: 4 + Math.floor(Math.random() * 4),
-          h: 6 + Math.floor(Math.random() * 5),
-          rot: Math.random() * Math.PI * 2,
-          vRot: (Math.random() - 0.5) * 0.25,
+          vx: dx * (1.5 + Math.random() * 4) + (Math.random() - 0.5) * 3,
+          vy: -2.5 - Math.random() * 4.5,
+          g: 0.14,
+          s: 5 + Math.floor(Math.random() * 4),
           color: vividColors[i % vividColors.length],
-          alpha: 1
+          a: 1
         });
       }
     }
 
-    function drawDecor(t) {
-      // Top colorful bunting flags
-      ctx.strokeStyle = "rgba(255, 240, 250, 0.55)";
-      ctx.lineWidth = 2.2;
+    function drawStrawberry(x, y) {
+      ctx.fillStyle = "#22c55e";
+      ctx.fillRect(x - 5, y - 10, 10, 4);
+      ctx.fillStyle = "#ff1e56";
       ctx.beginPath();
-      ctx.moveTo(22, 26);
-      ctx.quadraticCurveTo(220, 62, 418, 26);
+      ctx.ellipse(x, y, 7, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffe66d";
+      ctx.fillRect(x - 2, y - 2, 2, 2);
+      ctx.fillRect(x + 2, y + 1, 2, 2);
+    }
+
+    function drawScene(t, dt) {
+      // Clear background
+      ctx.fillStyle = "#0b0b14";
+      ctx.fillRect(0, 0, 400, 400);
+
+      // Party flags
+      ctx.strokeStyle = "rgba(255,245,230,0.5)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(20, 26);
+      ctx.quadraticCurveTo(200, 58, 380, 26);
       ctx.stroke();
 
-      const flagCols = ["#ff3b8d", "#ffd000", "#00e5ff", "#c084fc", "#4ade80", "#fb923c", "#f472b6", "#38bdf8"];
-      for (let i = 0; i < 8; i++) {
-        const u = (i + 0.5) / 8;
-        const fx = (1 - u) * (1 - u) * 22 + 2 * (1 - u) * u * 220 + u * u * 418;
-        const fy = (1 - u) * (1 - u) * 26 + 2 * (1 - u) * u * 62 + u * u * 26;
-        ctx.fillStyle = flagCols[i % flagCols.length];
+      const fCols = ["#ff3b8d", "#ffd000", "#00e5ff", "#c084fc", "#4ade80", "#fb923c"];
+      for (let i = 0; i < 6; i++) {
+        const u = (i + 0.5) / 6;
+        const fx = (1 - u) * (1 - u) * 20 + 2 * (1 - u) * u * 200 + u * u * 380;
+        const fy = (1 - u) * (1 - u) * 26 + 2 * (1 - u) * u * 58 + u * u * 26;
+        ctx.fillStyle = fCols[i];
         ctx.beginPath();
-        ctx.moveTo(fx - 13, fy);
-        ctx.lineTo(fx + 13, fy);
-        ctx.lineTo(fx, fy + 22);
+        ctx.moveTo(fx - 12, fy);
+        ctx.lineTo(fx + 12, fy);
+        ctx.lineTo(fx, fy + 20);
         ctx.closePath();
         ctx.fill();
       }
 
-      // Vivid balloons on sides
-      const b1y = 92 + Math.sin(t * 2.2) * 6;
-      ctx.fillStyle = "#ff3b8d";
-      ctx.beginPath();
-      ctx.ellipse(42, b1y, 17, 21, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#ff99c8";
-      ctx.beginPath();
-      ctx.ellipse(37, b1y - 6, 4, 7, -0.3, 0, Math
+      // Cake layers
+      ctx.fillStyle = "#f7e2c1";
+      ctx.fillRect(92, 252, 216, 58);
+
+      ctx.fillStyle = "#e11d48";
+      ctx.fillRect(92, 230, 216, 22);
+
+      ctx.fillStyle = "#fae7c8";
+      ctx.fillRect(92, 178, 216, 52);
+
+      ctx.fillStyle = "#ff5ca8";
+      ctx.fillRect(92, 158, 216, 26);
+
+      const drips = [106, 134, 162, 192, 228, 256, 282];
+      for (let i = 0; i < drips.length; i++) {
+        ctx.fillStyle = "#ff5ca8";
+        ctx.fillRect(drips[i], 182, 11, 18 + (i % 3) * 9);
+      }
+
+      ctx.strokeStyle = "#831843";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(92, 158, 216, 152);
+
+      // Strawberries
+      drawStrawberry(118, 282);
+      drawStrawberry(158, 284);
+      drawStrawberry(242, 284);
+      drawStrawberry(282, 282);
+      drawStrawberry(128, 150);
+      drawStrawberry(272, 150);
+
+      // Text: 18 & RIRI
+      ctx.fillStyle = "#6d1136";
+      ctx.font = "900 24px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("18", 200, 210);
+
+      ctx.fillStyle = "#881337";
+      ctx.font = "900 18px monospace";
+      ctx.fillText("RIRI", 200, 302);
+
+      // Candle
+      ctx.fillStyle = "#60a5fa";
+      ctx.fillRect(194, 130, 12, 28);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(194, 136, 12, 5);
+      ctx.fillRect(194, 147, 12, 5);
+      ctx.fillStyle = "#382c26";
+      ctx.fillRect(199, 122, 2, 8);
+
+      // Flame & blow-out smoke
+      if (lit) {
+        litTimer += dt;
+        if (litTimer >= 4.5) {
+          lit = false;
+          litTimer = 0;
+          smokeTimer = 3.0;
+        }
+      }
+
+      if (lit) {
+        const sway = Math.sin(t * 18) * 2;
+        ctx.fillStyle = "rgba(255, 180, 40, 0.25)";
+        ctx.beginPath();
+        ctx.arc(TIP_X + sway, TIP_Y - 14, 20, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ff6a00";
+        ctx.beginPath();
+        ctx.ellipse(TIP_X + sway, TIP_Y - 14, 7, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffe600";
+        ctx.beginPath();
+        ctx.ellipse(TIP_X + sway, TIP_Y - 12, 3.5, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (smokeTimer > 0) {
+        smokeTimer = Math.max(0, smokeTimer - dt);
+        for (let i = 0; i < 8; i++) {
+          const sy = TIP_Y - 10 - i * 10 - (3.0 - smokeTimer) * 12;
+          const sx = TIP_X + Math.sin(t * 4 + i) * 10;
+          ctx.fillStyle = `rgba(235, 240, 255, ${(smokeTimer / 3.0) * 0.5})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 4 + i * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Long colorful poppers
+      for (const p of poppers) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        ctx.fillStyle = p.c1;
+        ctx.fillRect(-9, -22, 18, 44);
+        ctx.fillStyle = p.c2;
+        ctx.fillRect(-9, -12, 18, 6);
+        ctx.fillRect(-9, 4, 18, 6);
+        ctx.fillStyle = "#ffe066";
+        ctx.fillRect(-12, -26, 24, 5);
+        ctx.restore();
+      }
+
+      // Lighter
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(lighterX + 5, lighterY - 10, 12, 10);
+      ctx.fillStyle = "#ff4da6";
+      ctx.fillRect(lighterX, lighterY, 22, 36);
+      ctx.fillStyle = "#ffb3d9";
+      ctx.fillRect(lighterX + 3, lighterY + 3, 4, 30);
+
+      const nearCandle = Math.hypot((lighterX + 11) - TIP_X, (lighterY - 10) - TIP_Y) < 42;
+      if (mode === "lighter" || nearCandle || lit) {
+        const f = Math.sin(t * 24) * 2;
+        ctx.fillStyle = "#ff6a00";
+        ctx.beginPath();
+        ctx.ellipse(lighterX + 13, lighterY - 18 + f * 0.4, 5, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff04d";
+        ctx.beginPath();
+        ctx.ellipse(lighterX + 13, lighterY - 16 + f * 0.4, 2.5, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Confetti
+      for (let i = confetti.length - 1; i >= 0; i--) {
+        const cf = confetti[i];
+        cf.x += cf.vx;
+        cf.y += cf.vy;
+        cf.vy += cf.g;
+        cf.a -= 0.012;
+        if (cf.a <= 0 || cf.y > 410) {
+          confetti.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = Math.max(0, cf.a);
+        ctx.fillStyle = cf.color;
+        ctx.fillRect(cf.x, cf.y, cf.s, cf.s + 2);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    function getPos(e) {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - r.left) / r.width) * 400,
+        y: ((e.clientY - r.top) / r.height) * 400
+      };
+    }
+
+    function checkLight() {
+      if (Math.hypot((lighterX + 11) - TIP_X, (lighterY - 11) - TIP_Y) < 42) {
+        lit = true;
+        litTimer = 0;
+        smokeTimer = 0;
+      }
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      const pos = getPos(e);
+      for (let i = 0; i < poppers.length; i++) {
+        const p = poppers[i];
+        if (Math.hypot(pos.x - p.x, pos.y - p.y) < 38) {
+          mode = i;
+          burstConfetti(p.x, p.y - 12, p.x < 200 ? 1.2 : -1.2);
+          return;
+        }
+      }
+      mode = "lighter";
+      lighterX = Math.max(50, Math.min(340, pos.x - 11));
+      lighterY = Math.max(50, Math.min(350, pos.y - 10));
+      checkLight();
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (mode === null) return;
+      const pos = getPos(e);
+      if (mode === "lighter") {
+        lighterX = Math.max(50, Math.min(340, pos.x - 11));
+        lighterY = Math.max(50, Math.min(350, pos.y - 10));
+        checkLight();
+      } else if (typeof mode === "number") {
+        poppers[mode].x = Math.max(30, Math.min(370, pos.x));
+        poppers[mode].y = Math.max(60, Math.min(365, pos.y));
+      }
+    });
+
+    window.addEventListener("pointerup", () => {
+      if (mode === "lighter") checkLight();
+      mode = null;
+    });
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      drawScene(now / 1000, dt);
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
