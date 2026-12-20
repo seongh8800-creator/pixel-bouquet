@@ -139,8 +139,8 @@
     canvas.height = H;
 
     const CENTER_X = 280;
-    const BOUQUET_Y = 235; // Center of the flower dome
-    const HANDLE_Y = 472;  // Bottom of the bouquet wrap
+    const BOUQUET_Y = 235;
+    const HANDLE_Y = 472;
 
     function mulberry32(seed) {
       let a = seed >>> 0;
@@ -206,9 +206,7 @@
       return list;
     })();
 
-    // Positioned cleanly in a lush bouquet dome above the pink wrap
     const BLOOMS = [
-      // Back & top crown
       { x: -72, y: -76, z: -0.55, scale: 1.05, angle: -0.25, type: "lily", petals: 6,
         cDeep: "#591325", cMid: "#b82946", cBright: "#e86882", cVein: "#8a1b33", cCenter: "#471816", delay: 0.15, dur: 0.36 },
       { x: 74, y: -72, z: -0.50, scale: 1.02, angle: 0.28, type: "lily", petals: 6,
@@ -220,6 +218,439 @@
       { x: 42, y: -46, z: -0.20, scale: 0.96, angle: 0.18, type: "rose", petals: 6,
         cDeep: "#5c182c", cMid: "#b83b58", cBright: "#e87890", cVein: "#85233b", cCenter: "#3f101b", delay: 0.21, dur: 0.35 },
 
-      // Mid layer
       { x: -82, y: -4, z: 0.15, scale: 1.16, angle: -0.36, type: "lily", petals: 6,
-        cDeep: "#6e1d4c", cMid: "#d44b91", cBright: "#fa9bc8", cVein: "#9e2869", cCenter: "#541d2c", delay: 0
+        cDeep: "#6e1d4c", cMid: "#d44b91", cBright: "#fa9bc8", cVein: "#9e2869", cCenter: "#541d2c", delay: 0.22, dur: 0.38 },
+      { x: 82, y: -2, z: 0.18, scale: 1.14, angle: 0.35, type: "lily", petals: 6,
+        cDeep: "#611324", cMid: "#c72c44", cBright: "#f57387", cVein: "#911b2e", cCenter: "#4a1916", delay: 0.23, dur: 0.38 },
+      { x: -16, y: -20, z: 0.25, scale: 1.10, angle: 0.05, type: "rose", petals: 6,
+        cDeep: "#692238", cMid: "#c44d6a", cBright: "#f08ca3", cVein: "#942e48", cCenter: "#471320", delay: 0.24, dur: 0.36 },
+      { x: 26, y: 2, z: 0.32, scale: 1.05, angle: 0.20, type: "rose", petals: 6,
+        cDeep: "#631e34", cMid: "#bd4460", cBright: "#eb8299", cVein: "#8c2840", cCenter: "#42111c", delay: 0.26, dur: 0.36 },
+
+      { x: -28, y: 24, z: 0.65, scale: 1.28, angle: -0.10, type: "lily", petals: 6,
+        cDeep: "#731b4e", cMid: "#de5399", cBright: "#ffb5da", cVein: "#a3246b", cCenter: "#591e2e", delay: 0.28, dur: 0.40 },
+      { x: 54, y: 30, z: 0.58, scale: 1.16, angle: 0.28, type: "lily", petals: 6,
+        cDeep: "#661224", cMid: "#cf2d46", cBright: "#f7798d", cVein: "#961b30", cCenter: "#4d1a16", delay: 0.30, dur: 0.38 },
+      { x: -64, y: 42, z: 0.50, scale: 1.02, angle: -0.32, type: "rose", petals: 6,
+        cDeep: "#611c30", cMid: "#ba415e", cBright: "#e87e96", cVein: "#8a263e", cCenter: "#3f101b", delay: 0.32, dur: 0.36 },
+      { x: 10, y: 48, z: 0.72, scale: 1.10, angle: 0.08, type: "lily", petals: 6,
+        cDeep: "#701a4c", cMid: "#d94e94", cBright: "#ffa8d3", cVein: "#9e2367", cCenter: "#541c2b", delay: 0.34, dur: 0.38 }
+    ];
+
+    function swayAt(y, time, weight = 1.0) {
+      const hFactor = Math.max(0, (HANDLE_Y - y) / 360);
+      return (Math.sin(time * 1.35 + y * 0.012) * 2.6 + Math.cos(time * 0.75) * 0.9) * hFactor * weight;
+    }
+
+    function drawMoonAndStars(time, alpha) {
+      for (const st of stars) {
+        const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * st.speed + st.phase));
+        ctx.save();
+        ctx.globalAlpha = alpha * tw * 0.85;
+        ctx.fillStyle = st.warm ? "#f9e7c8" : "#c7d7f7";
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const mx = 88;
+      const my = 84;
+      const r = 22;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const halo = ctx.createRadialGradient(mx, my, r * 0.6, mx, my, r * 2.4);
+      halo.addColorStop(0, "rgba(255, 242, 205, 0.24)");
+      halo.addColorStop(1, "rgba(255, 242, 205, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(mx, my, r * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      const moonGrad = ctx.createRadialGradient(mx - 6, my - 6, 3, mx, my, r);
+      moonGrad.addColorStop(0, "#fff8e3");
+      moonGrad.addColorStop(0.75, "#f0dfba");
+      moonGrad.addColorStop(1, "#cfb98e");
+      ctx.fillStyle = moonGrad;
+      ctx.beginPath();
+      ctx.arc(mx, my, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawRain(dt, alpha) {
+      ctx.save();
+      for (const drop of raindrops) {
+        drop.y += drop.speed * dt;
+        drop.x -= drop.speed * 0.16 * dt;
+        if (drop.y > H) {
+          drop.y = -drop.len;
+          drop.x = Math.random() * (W + 40);
+        }
+        ctx.strokeStyle = `rgba(190, 216, 255, ${drop.alpha * alpha})`;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(drop.x, drop.y);
+        ctx.lineTo(drop.x - drop.len * 0.2, drop.y + drop.len);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawPinkBow(x, y, scale, rot, alpha) {
+      if (alpha <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = "#d9558b";
+      ctx.beginPath();
+      ctx.moveTo(-4, 6);
+      ctx.quadraticCurveTo(-24, 34, -34, 66);
+      ctx.lineTo(-20, 62);
+      ctx.lineTo(-14, 72);
+      ctx.quadraticCurveTo(-8, 36, 0, 12);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(4, 6);
+      ctx.quadraticCurveTo(24, 34, 34, 66);
+      ctx.lineTo(20, 62);
+      ctx.lineTo(14, 72);
+      ctx.quadraticCurveTo(8, 36, 0, 12);
+      ctx.closePath();
+      ctx.fill();
+
+      const loopGrad = ctx.createLinearGradient(-34, -22, 34, 18);
+      loopGrad.addColorStop(0, "#ffb5d5");
+      loopGrad.addColorStop(0.5, "#eb6ba2");
+      loopGrad.addColorStop(1, "#a83364");
+      ctx.fillStyle = loopGrad;
+
+      ctx.beginPath();
+      ctx.ellipse(-26, -4, 24, 14, -0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ffd6e8";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(26, -4, 24, 14, 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#f279ad";
+      ctx.beginPath();
+      ctx.ellipse(0, -2, 10, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ffd6e8";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawBackWrapAndLeaves(masterT, time) {
+      const cosY = Math.cos(userYaw * 0.55);
+
+      const wrapP = easeOutCubic(Math.max(0, Math.min(1, masterT / 0.25)));
+      if (wrapP > 0) {
+        ctx.save();
+        ctx.globalAlpha = wrapP;
+        const backGrad = ctx.createLinearGradient(150, 150, 410, 340);
+        backGrad.addColorStop(0, "#cc5888");
+        backGrad.addColorStop(0.5, "#f29bc0");
+        backGrad.addColorStop(1, "#b04170");
+        ctx.fillStyle = backGrad;
+
+        ctx.beginPath();
+        ctx.moveTo(CENTER_X, 340);
+        ctx.lineTo(CENTER_X - 138 * cosY, 198);
+        ctx.quadraticCurveTo(CENTER_X - 65 * cosY, 145, CENTER_X, 175);
+        ctx.quadraticCurveTo(CENTER_X + 65 * cosY, 145, CENTER_X + 138 * cosY, 198);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const leafAngles = [-2.55, -2.25, -1.95, -1.55, -1.15, -0.85, -0.55, -0.25, 0.25, 0.55, 2.55, 2.85];
+      for (let i = 0; i < leafAngles.length; i++) {
+        const ang = leafAngles[i];
+        const p = Math.max(0, Math.min(1, (masterT - (0.04 + i * 0.015)) / 0.30));
+        if (p <= 0) continue;
+        const eased = easeOutCubic(p);
+
+        ctx.save();
+        ctx.translate(CENTER_X, BOUQUET_Y);
+        ctx.rotate(ang + userYaw * 0.25 + swayAt(BOUQUET_Y, time, 0.4) * 0.01);
+        const dist = 104 * eased;
+        const leafGrad = ctx.createLinearGradient(dist - 24, 0, dist + 24, 0);
+        leafGrad.addColorStop(0, "#1c3820");
+        leafGrad.addColorStop(0.55, "#3d6e40");
+        leafGrad.addColorStop(1, "#79b070");
+        ctx.fillStyle = leafGrad;
+        ctx.beginPath();
+        ctx.ellipse(dist, 0, 28 * eased, 12 * eased, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawFrontWrapAndBows(masterT) {
+      const cosY = Math.cos(userYaw * 0.55);
+      const wrapP = easeOutCubic(Math.max(0, Math.min(1, (masterT - 0.08) / 0.30)));
+      if (wrapP <= 0) return;
+
+      ctx.save();
+      ctx.globalAlpha = wrapP;
+
+      const leftGrad = ctx.createLinearGradient(150, 280, 310, 470);
+      leftGrad.addColorStop(0, "#f5a6c7");
+      leftGrad.addColorStop(0.6, "#db6e9c");
+      leftGrad.addColorStop(1, "#9c3560");
+      ctx.fillStyle = leftGrad;
+      ctx.beginPath();
+      ctx.moveTo(CENTER_X - 118 * cosY, 270);
+      ctx.quadraticCurveTo(CENTER_X - 38 * cosY, 326, CENTER_X + 18 * cosY, 355);
+      ctx.lineTo(CENTER_X + 24 * cosY, HANDLE_Y);
+      ctx.lineTo(CENTER_X - 28 * cosY, HANDLE_Y);
+      ctx.closePath();
+      ctx.fill();
+
+      const rightGrad = ctx.createLinearGradient(250, 280, 410, 470);
+      rightGrad.addColorStop(0, "#ffb8d6");
+      rightGrad.addColorStop(0.55, "#e67aa8");
+      rightGrad.addColorStop(1, "#ad3e6d");
+      ctx.fillStyle = rightGrad;
+      ctx.beginPath();
+      ctx.moveTo(CENTER_X + 118 * cosY, 270);
+      ctx.quadraticCurveTo(CENTER_X + 38 * cosY, 326, CENTER_X - 20 * cosY, 355);
+      ctx.lineTo(CENTER_X - 26 * cosY, HANDLE_Y);
+      ctx.lineTo(CENTER_X + 28 * cosY, HANDLE_Y);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+
+      const bowP = easeOutBack(Math.max(0, Math.min(1, (masterT - 0.14) / 0.34)));
+      if (bowP > 0) {
+        drawPinkBow(CENTER_X, 378, 1.18 * bowP, userYaw * 0.2, Math.min(1, bowP));
+        drawPinkBow(CENTER_X - 78 * cosY, 304, 0.56 * bowP, -0.35 + userYaw * 0.2, Math.min(1, bowP * 0.92));
+        drawPinkBow(CENTER_X + 78 * cosY, 304, 0.56 * bowP, 0.35 + userYaw * 0.2, Math.min(1, bowP * 0.92));
+      }
+    }
+
+    function drawRose(bloom, openRatio, time) {
+      const fx = CENTER_X + bloom.x * Math.cos(userYaw * 0.75) + swayAt(BOUQUET_Y + bloom.y, time, 1.0);
+      const fy = BOUQUET_Y + bloom.y + bloom.z * 8 * Math.sin(userYaw * 0.75);
+      const s = bloom.scale * lerp(0.35, 1.0, openRatio);
+
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate(bloom.angle + swayAt(fy, time, 1.0) * 0.012);
+      ctx.scale(s, s);
+
+      const layers = [
+        { r: 25, count: 6, fill: bloom.cDeep, offset: 0.45 },
+        { r: 18, count: 5, fill: bloom.cMid, offset: 0.25 },
+        { r: 11, count: 4, fill: bloom.cBright, offset: 0.1 }
+      ];
+
+      for (const layer of layers) {
+        for (let i = 0; i < layer.count; i++) {
+          const ang = (i / layer.count) * Math.PI * 2 + layer.offset;
+          ctx.save();
+          ctx.rotate(ang);
+          const grad = ctx.createRadialGradient(0, -layer.r * 0.4, 2, 0, 0, layer.r);
+          grad.addColorStop(0, bloom.cBright);
+          grad.addColorStop(0.55, layer.fill);
+          grad.addColorStop(1, bloom.cDeep);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(0, -layer.r * 0.52, layer.r * 0.68, layer.r * 0.56, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      ctx.fillStyle = bloom.cCenter;
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawLily(bloom, openRatio, time) {
+      const fx = CENTER_X + bloom.x * Math.cos(userYaw * 0.75) + swayAt(BOUQUET_Y + bloom.y, time, 1.0);
+      const fy = BOUQUET_Y + bloom.y + bloom.z * 8 * Math.sin(userYaw * 0.75);
+      const s = bloom.scale * lerp(0.35, 1.0, openRatio);
+      const spread = lerp(0.35, 1.0, openRatio);
+
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate(bloom.angle + swayAt(fy, time, 1.0) * 0.012);
+      ctx.scale(s, s);
+
+      for (let p = 0; p < bloom.petals; p++) {
+        const ang = (p / bloom.petals) * Math.PI * 2 - Math.PI / 2;
+        const pLen = p % 2 === 0 ? 48 : 41;
+        const pWid = (p % 2 === 0 ? 18 : 15) * spread;
+
+        ctx.save();
+        ctx.rotate(ang);
+
+        const pGrad = ctx.createLinearGradient(0, 0, pLen, 0);
+        pGrad.addColorStop(0, bloom.cCenter);
+        pGrad.addColorStop(0.18, bloom.cDeep);
+        pGrad.addColorStop(0.55, bloom.cMid);
+        pGrad.addColorStop(0.88, bloom.cBright);
+        pGrad.addColorStop(1, bloom.cDeep);
+
+        ctx.fillStyle = pGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(pLen * 0.35, -pWid, pLen * 0.82, -pWid * 0.72, pLen, 0);
+        ctx.bezierCurveTo(pLen * 0.82, pWid * 0.72, pLen * 0.35, pWid, 0, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = bloom.cVein;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(4, 0);
+        ctx.lineTo(pLen * 0.84, 0);
+        ctx.stroke();
+
+        ctx.fillStyle = bloom.cCenter;
+        for (let sp = 1; sp <= 4; sp++) {
+          const sx = pLen * (0.16 + sp * 0.06);
+          const sy = (sp % 2 === 0 ? 1 : -1) * (2.2 + sp * 0.4);
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      const stamenCount = 6;
+      for (let st = 0; st < stamenCount; st++) {
+        const sAng = (st / stamenCount) * Math.PI * 2 + 0.35;
+        const tipX = Math.cos(sAng) * 18 * openRatio;
+        const tipY = Math.sin(sAng) * 18 * openRatio;
+        const ctrlX = Math.cos(sAng - 0.25) * 10 * openRatio;
+        const ctrlY = Math.sin(sAng - 0.25) * 10 * openRatio;
+
+        ctx.strokeStyle = "#e3f0be";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, tipX, tipY);
+        ctx.stroke();
+
+        ctx.fillStyle = "#f7c348";
+        ctx.beginPath();
+        ctx.ellipse(tipX, tipY, 3.4, 2.0, sAng, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const dewdrops = [
+        { x: 22, y: -6 },
+        { x: -24, y: 8 },
+        { x: 14, y: 18 }
+      ];
+      for (const dw of dewdrops) {
+        const dx = dw.x * openRatio;
+        const dy = dw.y * openRatio;
+        ctx.fillStyle = "rgba(232, 248, 255, 0.9)";
+        ctx.beginPath();
+        ctx.arc(dx, dy, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(dx - 0.7, dy - 0.7, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    let startTime = null;
+    let lastNow = null;
+    let animId = null;
+
+    function render(now) {
+      try {
+        if (startTime === null) startTime = now;
+        if (lastNow === null) lastNow = now;
+        const dt = Math.min(0.05, (now - lastNow) / 1000);
+        lastNow = now;
+        const elapsedSec = (now - startTime) / 1000;
+
+        ctx.clearRect(0, 0, W, H);
+
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+        skyGrad.addColorStop(0, "#070914");
+        skyGrad.addColorStop(0.55, "#0d0c1c");
+        skyGrad.addColorStop(1, "#07060d");
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        const envAlpha = Math.min(1, elapsedSec / 1.0);
+        drawMoonAndStars(elapsedSec, envAlpha);
+
+        ctx.save();
+        ctx.translate(W / 2 + panX, H / 2 + panY);
+        ctx.rotate(userRoll);
+        ctx.scale(zoom, zoom);
+        ctx.translate(-W / 2, -H / 2);
+
+        const masterT = Math.min(1, elapsedSec / 3.4);
+
+        drawBackWrapAndLeaves(masterT, elapsedSec);
+
+        const sorted = BLOOMS
+          .map((b, idx) => ({
+            b,
+            idx,
+            depth: b.z * Math.cos(userYaw) + (b.x / 100) * Math.sin(userYaw)
+          }))
+          .sort((a, b) => a.depth - b.depth);
+
+        for (const item of sorted) {
+          const { b } = item;
+          const p = Math.max(0, Math.min(1, (masterT - b.delay) / b.dur));
+          if (p <= 0) continue;
+          const openRatio = Math.min(1, easeOutBack(Math.min(1, p)));
+          if (b.type === "rose") {
+            drawRose(b, openRatio, elapsedSec);
+          } else {
+            drawLily(b, openRatio, elapsedSec);
+          }
+        }
+
+        drawFrontWrapAndBows(masterT);
+
+        ctx.restore();
+
+        drawRain(dt, envAlpha);
+      } catch (err) {
+        // Keep loop alive even if a single frame encounters an issue
+      }
+
+      animId = requestAnimationFrame(render);
+    }
+
+    function startAnimation() {
+      if (animId) cancelAnimationFrame(animId);
+      startTime = null;
+      lastNow = null;
+      animId = requestAnimationFrame(render);
+    }
+
+    let dragging = false;
+    let lastX = 0;
+    let
