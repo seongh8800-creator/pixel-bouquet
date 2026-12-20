@@ -2,157 +2,271 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Moonlight &amp; Rain</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Pixel Cake &amp; Lighter</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
       height: 100%;
-      background: #070812;
+      background: #060609;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       font-family: Georgia, "Times New Roman", serif;
       color: #f6efe4;
-    }
-    .headline {
-      text-align: center;
-      margin-bottom: 12px;
-      line-height: 1.15;
-    }
-    .headline .line1 {
-      display: block;
-      font-size: clamp(1.3rem, 3.8vw, 2.1rem);
-      color: #fbf6ee;
-    }
-    .headline .line2 {
-      display: block;
-      font-size: clamp(1.4rem, 4.1vw, 2.25rem);
-      font-style: italic;
-      color: #f3e8d8;
-    }
-    .square-frame {
-      width: min(88vw, 520px);
-      aspect-ratio: 1 / 1;
-      border: 1px solid rgba(255, 245, 230, 0.25);
-      border-radius: 14px;
       overflow: hidden;
-      background: #090e21;
+      touch-action: none;
     }
+
+    .win-box {
+      width: min(90vw, 520px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #050508;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.85);
+    }
+
+    .win-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: #dcdcdc;
+      color: #161616;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      user-select: none;
+    }
+
+    .win-btns {
+      display: flex;
+      gap: 6px;
+      font-size: 0.75rem;
+      opacity: 0.8;
+    }
+
     canvas {
       width: 100%;
-      height: 100%;
+      aspect-ratio: 1 / 1;
       display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
     }
   </style>
 </head>
 <body>
-  <div class="headline">
-    <span class="line1">Moonlight &amp; Rain</span>
-    <span class="line2">over a living sea</span>
-  </div>
-
-  <div class="square-frame">
-    <canvas id="seaCanvas" width="500" height="500"></canvas>
+  <div class="win-box">
+    <div class="win-bar">
+      <span>🎂 Light the candle</span>
+      <div class="win-btns">
+        <span>—</span>
+        <span>□</span>
+        <span>✕</span>
+      </div>
+    </div>
+    <canvas id="cakeCanvas" width="128" height="128"></canvas>
   </div>
 
   <script>
-    const c = document.getElementById("seaCanvas");
-    const g = c.getContext("2d");
+    const canvas = document.getElementById("cakeCanvas");
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
 
-    const stars = [];
-    for (let i = 0; i < 80; i++) {
-      stars.push({
-        x: (i * 73) % 500,
-        y: (i * 41) % 250,
-        s: (i % 2) + 1.5
+    const W = 128;
+    const H = 128;
+
+    // Candle tip position in low-res pixel grid
+    const TIP_X = 64;
+    const TIP_Y = 44;
+
+    // Lighter state (starts at bottom-right)
+    let lighterX = 104;
+    let lighterY = 104;
+    let dragging = false;
+    let lit = false;
+    let flameTime = 0;
+
+    const smoke = [];
+    for (let i = 0; i < 14; i++) {
+      smoke.push({
+        x: TIP_X,
+        y: TIP_Y - 4 - i * 2,
+        vy: 0.14 + (i % 3) * 0.05,
+        phase: i * 0.7
       });
     }
 
-    const drops = [];
-    for (let i = 0; i < 70; i++) {
-      drops.push({
-        x: (i * 67) % 500,
-        y: (i * 53) % 500,
-        spd: 4 + (i % 4)
-      });
+    function px(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
     }
 
-    let t = 0;
+    function drawCake() {
+      // Bottom sponge layer
+      px(24, 88, 80, 22, "#e8d6b7");
+      px(24, 88, 80, 3, "#f5e7ce");
+      px(24, 107, 80, 3, "#b89b72");
 
-    function loop() {
-      t += 0.03;
+      // Middle pink frosting band
+      px(24, 81, 80, 7, "#df9bc4");
+      px(24, 81, 80, 2, "#f3badb");
+      px(24, 86, 80, 2, "#a8628c");
 
-      // Sky
-      g.fillStyle = "#0b132b";
-      g.fillRect(0, 0, 500, 270);
+      // Upper sponge layer
+      px(24, 62, 80, 19, "#ebd9bc");
+      px(24, 78, 80, 3, "#bfa177");
 
-      // Stars
-      g.fillStyle = "#fff4d6";
-      for (let i = 0; i < stars.length; i++) {
-        const st = stars[i];
-        if (Math.sin(t * 2 + i) > -0.4) {
-          g.fillRect(st.x, st.y, st.s, st.s);
+      // Top pink frosting & drips
+      px(24, 54, 80, 11, "#e5a3ca");
+      px(24, 53, 80, 3, "#f7c4e2");
+
+      const drips = [
+        { x: 30, h: 12 }, { x: 38, h: 8 }, { x: 47, h: 15 },
+        { x: 56, h: 9 }, { x: 72, h: 13 }, { x: 82, h: 7 },
+        { x: 92, h: 14 }, { x: 99, h: 9 }
+      ];
+      for (const d of drips) {
+        px(d.x, 62, 4, d.h, "#e5a3ca");
+        px(d.x + 1, 62, 2, d.h - 1, "#f2b5d9");
+      }
+
+      // Cake outline accents
+      px(23, 56, 1, 52, "#6e475c");
+      px(104, 56, 1, 52, "#6e475c");
+      px(24, 110, 80, 1, "#6e475c");
+    }
+
+    function drawCandle(t) {
+      // Striped candle body
+      for (let y = 45; y <= 60; y++) {
+        const stripe = Math.floor((y + Math.floor(t * 0)) / 3) % 2 === 0;
+        px(62, y, 4, 1, stripe ? "#9ec5f8" : "#f7fbff");
+        px(65, y, 1, 1, stripe ? "#6e9be0" : "#d8e6f7");
+      }
+      // Wick
+      px(63, 42, 2, 3, "#382c26");
+    }
+
+    function drawSmoke(t) {
+      if (lit) return;
+      for (let i = 0; i < smoke.length; i++) {
+        const s = smoke[i];
+        s.y -= s.vy;
+        const sx = TIP_X + Math.sin(t * 2.2 + s.phase) * 2.5;
+        if (s.y < 14) {
+          s.y = TIP_Y - 3;
         }
+        ctx.fillStyle = "rgba(210, 215, 228, 0.35)";
+        ctx.fillRect(Math.round(sx), Math.round(s.y), 2, 2);
       }
+    }
 
-      // Moon
-      g.fillStyle = "#fff8e7";
-      g.beginPath();
-      g.arc(400, 85, 24, 0, Math.PI * 2);
-      g.fill();
+    function drawCandleFlame(t) {
+      if (!lit) return;
+      const flicker = Math.sin(t * 18) * 1.2;
+      const fx = Math.round(TIP_X - 2 + flicker * 0.5);
+      const fy = Math.round(TIP_Y - 10);
 
-      // Sea
-      g.fillStyle = "#102a4c";
-      g.fillRect(0, 270, 500, 230);
+      // Warm glow around flame
+      ctx.fillStyle = "rgba(255, 195, 80, 0.16)";
+      ctx.fillRect(fx - 5, fy - 4, 14, 16);
 
-      // Moon reflection
-      g.fillStyle = "rgba(255, 244, 214, 0.22)";
-      for (let r = 0; r < 18; r++) {
-        const ry = 282 + r * 11;
-        const rw = 14 + r * 2.5 + Math.sin(t * 3 + r) * 6;
-        const rx = 400 - rw / 2 + Math.cos(t * 2 + r) * 8;
-        g.fillRect(rx, ry, rw, 3);
+      // Outer orange flame
+      px(fx, fy + 2, 4, 7, "#ff7b1c");
+      px(fx + 1, fy, 2, 9, "#ffa928");
+      // Bright yellow core
+      px(fx + 1, fy + 3, 2, 5, "#fff49c");
+    }
+
+    function drawLighter(t) {
+      const x = Math.round(lighterX);
+      const y = Math.round(lighterY);
+
+      // Metal top guard
+      px(x + 2, y - 5, 6, 5, "#c8d0dc");
+      px(x + 7, y - 4, 3, 2, "#eef3fa");
+
+      // Pink lighter body
+      px(x, y, 10, 16, "#e89ac5");
+      px(x + 1, y + 1, 2, 14, "#f7c3e0");
+      px(x + 8, y + 1, 2, 14, "#b86894");
+
+      // Lighter flame when near or lit
+      const nearTip = Math.hypot((x + 6) - TIP_X, (y - 5) - TIP_Y) < 16;
+      if (dragging || nearTip || lit) {
+        const f = Math.sin(t * 22) > 0 ? 0 : 1;
+        px(x + 6, y - 10 - f, 3, 5 + f, "#ff8c24");
+        px(x + 7, y - 8 - f, 1, 3 + f, "#fff394");
       }
+    }
 
-      // Waves
-      const waveColors = ["#163863", "#1d487d", "#255a99"];
-      for (let w = 0; w < waveColors.length; w++) {
-        g.strokeStyle = waveColors[w];
-        g.lineWidth = 3;
-        g.beginPath();
-        const baseY = 305 + w * 55;
-        for (let x = 0; x <= 500; x += 10) {
-          const y = baseY + Math.sin(x * 0.025 + t * (1.8 + w * 0.5)) * (6 + w * 3);
-          if (x === 0) g.moveTo(x, y);
-          else g.lineTo(x, y);
-        }
-        g.stroke();
+    function checkLightCandle() {
+      const dist = Math.hypot((lighterX + 6) - TIP_X, (lighterY - 6) - TIP_Y);
+      if (dist < 13) {
+        lit = true;
       }
+    }
 
-      // Rain
-      g.strokeStyle = "rgba(190, 220, 255, 0.35)";
-      g.lineWidth = 1.2;
-      for (let i = 0; i < drops.length; i++) {
-        const d = drops[i];
-        d.y += d.spd;
-        d.x -= d.spd * 0.2;
-        if (d.y > 500) {
-          d.y = -10;
-          d.x = (i * 89 + Math.floor(t * 30)) % 540;
-        }
-        g.beginPath();
-        g.moveTo(d.x, d.y);
-        g.lineTo(d.x - 2, d.y + 9);
-        g.stroke();
+    function getCanvasPos(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((clientX - rect.left) / rect.width) * W;
+      const y = ((clientY - rect.top) / rect.height) * H;
+      return { x, y };
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      const pos = getCanvasPos(e.clientX, e.clientY);
+      if (Math.abs(pos.x - (lighterX + 5)) < 16 && Math.abs(pos.y - (lighterY + 6)) < 18) {
+        dragging = true;
+        canvas.setPointerCapture(e.pointerId);
+      } else {
+        // Clicking anywhere moves lighter smoothly toward pointer
+        lighterX = Math.max(8, Math.min(W - 18, pos.x - 5));
+        lighterY = Math.max(18, Math.min(H - 22, pos.y - 4));
+        checkLightCandle();
       }
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const pos = getCanvasPos(e.clientX, e.clientY);
+      lighterX = Math.max(8, Math.min(W - 18, pos.x - 5));
+      lighterY = Math.max(18, Math.min(H - 22, pos.y - 4));
+      checkLightCandle();
+    });
+
+    canvas.addEventListener("pointerup", (e) => {
+      dragging = false;
+      if (canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+      checkLightCandle();
+    });
+
+    function loop(now) {
+      flameTime = now / 1000;
+      ctx.fillStyle = "#060609";
+      ctx.fillRect(0, 0, W, H);
+
+      drawCake();
+      drawCandle(flameTime);
+      drawSmoke(flameTime);
+      drawCandleFlame(flameTime);
+      drawLighter(flameTime);
 
       requestAnimationFrame(loop);
     }
 
-    loop();
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
