@@ -9,8 +9,7 @@
     html, body {
       width: 100%;
       height: 100%;
-      background: radial-gradient(circle at 50% 45%, #151322 0%, #07060d 68%, #030306 100%);
-      overflow: hidden;
+      background: #070812;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -18,47 +17,30 @@
       font-family: Georgia, "Times New Roman", serif;
       color: #f6efe4;
     }
-
     .headline {
-      position: relative;
-      z-index: 3;
       text-align: center;
-      pointer-events: none;
-      text-shadow: 0 3px 18px rgba(0, 0, 0, 0.92);
-      line-height: 1.12;
-      letter-spacing: 0.4px;
-      user-select: none;
       margin-bottom: 12px;
-      padding: 0 12px;
+      line-height: 1.15;
     }
-
     .headline .line1 {
       display: block;
       font-size: clamp(1.3rem, 3.8vw, 2.1rem);
-      font-weight: 500;
       color: #fbf6ee;
     }
-
     .headline .line2 {
       display: block;
       font-size: clamp(1.4rem, 4.1vw, 2.25rem);
       font-style: italic;
-      font-weight: 400;
       color: #f3e8d8;
-      margin-top: 2px;
     }
-
     .square-frame {
-      position: relative;
       width: min(88vw, 520px);
       aspect-ratio: 1 / 1;
-      border: 1px solid rgba(255, 245, 230, 0.22);
+      border: 1px solid rgba(255, 245, 230, 0.25);
       border-radius: 14px;
       overflow: hidden;
-      background: #06060b;
-      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.8), inset 0 0 36px rgba(120, 140, 210, 0.08);
+      background: #090e21;
     }
-
     canvas {
       width: 100%;
       height: 100%;
@@ -72,138 +54,105 @@
     <span class="line2">over a living sea</span>
   </div>
 
-  <div class="square-frame" id="frame">
-    <canvas id="scene"></canvas>
+  <div class="square-frame">
+    <canvas id="seaCanvas" width="500" height="500"></canvas>
   </div>
 
   <script>
-    const canvas = document.getElementById("scene");
-    const ctx = canvas.getContext("2d");
+    const c = document.getElementById("seaCanvas");
+    const g = c.getContext("2d");
 
-    const W = 560;
-    const H = 560;
-    canvas.width = W;
-    canvas.height = H;
-
-    function mulberry32(seed) {
-      let a = seed >>> 0;
-      return function () {
-        a |= 0;
-        a = (a + 0x6d2b79f5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
+    const stars = [];
+    for (let i = 0; i < 80; i++) {
+      stars.push({
+        x: (i * 73) % 500,
+        y: (i * 41) % 250,
+        s: (i % 2) + 1.5
+      });
     }
 
-    const stars = (() => {
-      const rand = mulberry32(88421);
-      const list = [];
-      for (let i = 0; i < 130; i++) {
-        list.push({
-          x: rand() * W,
-          y: rand() * (H * 0.52),
-          r: rand() < 0.18 ? 2.1 : 1.25,
-          phase: rand() * Math.PI * 2,
-          speed: 0.9 + rand() * 2.0,
-          warm: rand() < 0.45
-        });
-      }
-      return list;
-    })();
-
-    const raindrops = (() => {
-      const rand = mulberry32(41903);
-      const list = [];
-      for (let i = 0; i < 115; i++) {
-        list.push({
-          x: rand() * W,
-          y: rand() * H,
-          len: 10 + rand() * 10,
-          speed: 170 + rand() * 110,
-          alpha: 0.18 + rand() * 0.24
-        });
-      }
-      return list;
-    })();
-
-    const ripples = (() => {
-      const rand = mulberry32(90210);
-      const list = [];
-      for (let i = 0; i < 24; i++) {
-        list.push({
-          x: 35 + rand() * (W - 70),
-          y: H * 0.58 + rand() * (H * 0.38),
-          age: rand() * 2.5,
-          maxAge: 1.8 + rand() * 1.4,
-          maxR: 12 + rand() * 18
-        });
-      }
-      return list;
-    })();
-
-    function drawSkyMoonAndStars(time, alpha) {
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.56);
-      skyGrad.addColorStop(0, "#050712");
-      skyGrad.addColorStop(0.55, "#0d1226");
-      skyGrad.addColorStop(1, "#18213d");
-      ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, W, H * 0.56);
-
-      for (const st of stars) {
-        const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * st.speed + st.phase));
-        ctx.save();
-        ctx.globalAlpha = alpha * tw * 0.9;
-        ctx.fillStyle = st.warm ? "#fff0d2" : "#cfe0ff";
-        ctx.beginPath();
-        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      const mx = 415;
-      const my = 105;
-      const r = 28;
-      ctx.save();
-      ctx.globalAlpha = alpha;
-
-      const halo = ctx.createRadialGradient(mx, my, r * 0.5, mx, my, r * 3.2);
-      halo.addColorStop(0, "rgba(255, 244, 214, 0.28)");
-      halo.addColorStop(0.5, "rgba(180, 208, 255, 0.08)");
-      halo.addColorStop(1, "rgba(180, 208, 255, 0)");
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(mx, my, r * 3.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      const moonGrad = ctx.createRadialGradient(mx - 8, my - 8, 4, mx, my, r);
-      moonGrad.addColorStop(0, "#fff9e8");
-      moonGrad.addColorStop(0.75, "#efe0be");
-      moonGrad.addColorStop(1, "#cbb588");
-      ctx.fillStyle = moonGrad;
-      ctx.beginPath();
-      ctx.arc(mx, my, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+    const drops = [];
+    for (let i = 0; i < 70; i++) {
+      drops.push({
+        x: (i * 67) % 500,
+        y: (i * 53) % 500,
+        spd: 4 + (i % 4)
+      });
     }
 
-    function drawSeaAndWaves(time, alpha) {
-      const horizonY = H * 0.54;
+    let t = 0;
 
-      const seaGrad = ctx.createLinearGradient(0, horizonY, 0, H);
-      seaGrad.addColorStop(0, "#122647");
-      seaGrad.addColorStop(0.45, "#0b1933");
-      seaGrad.addColorStop(1, "#050b17");
+    function loop() {
+      t += 0.03;
 
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = seaGrad;
-      ctx.fillRect(0, horizonY, W, H - horizonY);
+      // Sky
+      g.fillStyle = "#0b132b";
+      g.fillRect(0, 0, 500, 270);
 
-      const moonX = 415;
-      for (let row = 0; row < 38; row++) {
-        const t = row / 37;
-        const wy = horizonY + 8 + t * (H - horizonY - 12);
-        const halfW = 14 + t * 56 + Math.sin(time * 2.4 + row * 0.7) * 8;
-        const shimmerX = moonX + Math.sin(time * 1.8 + row * 0.6) * (6 + t * 14);
-        ctx.fillStyle =
+      // Stars
+      g.fillStyle = "#fff4d6";
+      for (let i = 0; i < stars.length; i++) {
+        const st = stars[i];
+        if (Math.sin(t * 2 + i) > -0.4) {
+          g.fillRect(st.x, st.y, st.s, st.s);
+        }
+      }
+
+      // Moon
+      g.fillStyle = "#fff8e7";
+      g.beginPath();
+      g.arc(400, 85, 24, 0, Math.PI * 2);
+      g.fill();
+
+      // Sea
+      g.fillStyle = "#102a4c";
+      g.fillRect(0, 270, 500, 230);
+
+      // Moon reflection
+      g.fillStyle = "rgba(255, 244, 214, 0.22)";
+      for (let r = 0; r < 18; r++) {
+        const ry = 282 + r * 11;
+        const rw = 14 + r * 2.5 + Math.sin(t * 3 + r) * 6;
+        const rx = 400 - rw / 2 + Math.cos(t * 2 + r) * 8;
+        g.fillRect(rx, ry, rw, 3);
+      }
+
+      // Waves
+      const waveColors = ["#163863", "#1d487d", "#255a99"];
+      for (let w = 0; w < waveColors.length; w++) {
+        g.strokeStyle = waveColors[w];
+        g.lineWidth = 3;
+        g.beginPath();
+        const baseY = 305 + w * 55;
+        for (let x = 0; x <= 500; x += 10) {
+          const y = baseY + Math.sin(x * 0.025 + t * (1.8 + w * 0.5)) * (6 + w * 3);
+          if (x === 0) g.moveTo(x, y);
+          else g.lineTo(x, y);
+        }
+        g.stroke();
+      }
+
+      // Rain
+      g.strokeStyle = "rgba(190, 220, 255, 0.35)";
+      g.lineWidth = 1.2;
+      for (let i = 0; i < drops.length; i++) {
+        const d = drops[i];
+        d.y += d.spd;
+        d.x -= d.spd * 0.2;
+        if (d.y > 500) {
+          d.y = -10;
+          d.x = (i * 89 + Math.floor(t * 30)) % 540;
+        }
+        g.beginPath();
+        g.moveTo(d.x, d.y);
+        g.lineTo(d.x - 2, d.y + 9);
+        g.stroke();
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>
