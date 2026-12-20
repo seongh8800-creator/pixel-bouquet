@@ -31,7 +31,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-end;
-      padding-bottom: 42px;
+      padding-bottom: 44px;
       box-shadow: 0 20px 55px rgba(0, 0, 0, 0.85);
     }
 
@@ -41,13 +41,12 @@
       width: 100%;
       height: 100%;
       pointer-events: none;
-      z-index: 2;
+      z-index: 1;
     }
 
-    /* Message card inside/above the opened box */
     .letter-btn {
       position: relative;
-      z-index: 4;
+      z-index: 5;
       background: #fff4e6;
       color: #4a152b;
       border: 2px solid #ff7eb6;
@@ -57,7 +56,7 @@
       font-size: 0.92rem;
       cursor: pointer;
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
-      transform: translateY(24px);
+      transform: translateY(18px);
       opacity: 0;
       pointer-events: none;
       transition: transform 0.35s ease, opacity 0.35s ease, background 0.2s ease;
@@ -70,18 +69,14 @@
       pointer-events: auto;
     }
 
-    .letter-btn:hover {
-      background: #ffe6f0;
-    }
-
-    /* Gift Box */
     .box-wrap {
       position: relative;
-      z-index: 3;
+      z-index: 5;
       width: 150px;
       height: 120px;
       cursor: pointer;
       user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
     .box-lid {
@@ -96,6 +91,7 @@
       transform-origin: left bottom;
       transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
       z-index: 2;
+      pointer-events: none;
     }
 
     .box-lid::before {
@@ -122,6 +118,7 @@
       background: #e11d64;
       border-radius: 0 0 8px 8px;
       box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.22), 0 12px 24px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
     }
 
     .box-body::before {
@@ -138,22 +135,21 @@
     .hint {
       position: absolute;
       bottom: 12px;
-      z-index: 4;
+      z-index: 5;
       font-size: 0.78rem;
-      color: rgba(255, 240, 248, 0.75);
+      color: rgba(255, 240, 248, 0.78);
       pointer-events: none;
     }
 
-    /* Opened Message Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(3, 4, 10, 0.75);
+      background: rgba(3, 4, 10, 0.78);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 18px;
-      z-index: 10;
+      z-index: 20;
     }
 
     .modal-backdrop.show {
@@ -167,7 +163,7 @@
       border-radius: 14px;
       padding: 24px 20px;
       text-align: center;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
       border: 2px solid #ff6fb1;
     }
 
@@ -176,7 +172,6 @@
       font-weight: 800;
       color: #d61c6c;
       margin-bottom: 10px;
-      letter-spacing: 0.5px;
     }
 
     .modal-sub {
@@ -196,10 +191,6 @@
       font-weight: 600;
       cursor: pointer;
     }
-
-    .close-btn:hover {
-      background: #b51459;
-    }
   </style>
 </head>
 <body>
@@ -208,7 +199,7 @@
 
     <button class="letter-btn" id="openLetterBtn" type="button">✉️ Open Message</button>
 
-    <div class="box-wrap" id="giftBox" title="Click to open">
+    <div class="box-wrap" id="giftBox" role="button" tabindex="0" aria-label="Open gift box">
       <div class="box-lid"></div>
       <div class="box-body"></div>
     </div>
@@ -239,8 +230,8 @@
 
     function resize() {
       const rect = scene.getBoundingClientRect();
-      width = canvas.width = rect.width;
-      height = canvas.height = rect.height;
+      width = canvas.width = Math.max(1, Math.round(rect.width));
+      height = canvas.height = Math.max(1, Math.round(rect.height));
     }
     resize();
     window.addEventListener("resize", resize);
@@ -254,7 +245,6 @@
       const originX = width * 0.5;
       const originY = height - 115;
 
-      // Flying balloons
       for (let i = 0; i < 12; i++) {
         balloons.push({
           x: originX + (Math.random() - 0.5) * 90,
@@ -269,7 +259,6 @@
         });
       }
 
-      // Popper confetti burst
       for (let i = 0; i < 65; i++) {
         const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.5;
         const speed = 3 + Math.random() * 6.5;
@@ -289,13 +278,21 @@
       }
     }
 
-    giftBox.addEventListener("click", () => {
+    function toggleBox() {
       const isOpen = scene.classList.toggle("open");
       if (isOpen) {
-        hintText.textContent = "Tap the message to read • Tap box to close";
+        hintText.textContent = "Tap Open Message to read • Tap box to close";
         launchSurprise();
       } else {
         hintText.textContent = "Tap the box to open";
+      }
+    }
+
+    giftBox.addEventListener("click", toggleBox);
+    giftBox.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggleBox();
       }
     });
 
@@ -319,15 +316,12 @@
       t += 0.03;
       ctx.clearRect(0, 0, width, height);
 
-      // Draw balloons
       for (let i = balloons.length - 1; i >= 0; i--) {
         const b = balloons[i];
         b.x += b.vx + Math.sin(t * 2.2 + b.swayPhase) * 0.65;
         b.y += b.vy;
         b.vy *= 0.992;
-        if (b.y < 70) {
-          b.alpha -= 0.015;
-        }
+        if (b.y < 70) b.alpha -= 0.015;
         if (b.alpha <= 0 || b.y < -60) {
           balloons.splice(i, 1);
           continue;
@@ -335,9 +329,50 @@
 
         ctx.save();
         ctx.globalAlpha = Math.max(0, b.alpha);
-
-        // String
         ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(b.x, b.y + b.rY
+        ctx.moveTo(b.x, b.y + b.rY);
+        ctx.quadraticCurveTo(b.x + Math.sin(t * 3 + i) * 6, b.y + b.rY + 14, b.x, b.y + b.rY + 26);
+        ctx.stroke();
+
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.ellipse(b.x, b.y, b.rX, b.rY, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+        ctx.beginPath();
+        ctx.ellipse(b.x - b.rX * 0.3, b.y - b.rY * 0.3, b.rX * 0.2, b.rY * 0.35, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (let i = confetti.length - 1; i >= 0; i--) {
+        const c = confetti[i];
+        c.x += c.vx;
+        c.y += c.vy;
+        c.vy += c.g;
+        c.rot += c.vRot;
+        c.alpha -= 0.008;
+        if (c.alpha <= 0 || c.y > height + 20) {
+          confetti.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, c.alpha);
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>
