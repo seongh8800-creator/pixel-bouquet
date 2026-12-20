@@ -1,128 +1,15 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>كلمات عبادي الجوهر - من عذابي </title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      background: #070812;
-      color: #f6efe4;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: system-ui, -apple-system, sans-serif;
-    }
-
-    .card {
-      width: min(92vw, 520px);
-      aspect-ratio: 1 / 1;
-      background: #0d1122;
-      border: 1px solid rgba(255, 245, 230, 0.2);
-      border-radius: 14px;
-      padding: 28px 24px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
-    }
-
-    .lyrics-box {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      white-space: pre-line;
-      font-size: clamp(1.05rem, 3.2vw, 1.4rem);
-      line-height: 1.9;
-      color: #fff6ea;
-    }
-
-    .cursor {
-      display: inline-block;
-      width: 2px;
-      height: 1.1em;
-      background: #ff7eb6;
-      margin-right: 3px;
-      vertical-align: middle;
-      animation: blink 0.8s infinite;
-    }
-
-    @keyframes blink {
-      0%, 49% { opacity: 1; }
-      50%, 100% { opacity: 0; }
-    }
-
-    .actions {
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-    }
-
-    button {
-      background: #1b223f;
-      color: #fff6ea;
-      border: 1px solid rgba(255, 245, 230, 0.25);
-      border-radius: 999px;
-      padding: 7px 16px;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-
-    button:hover {
-      background: #28325c;
-    }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <div class="lyrics-box">
-      <div>
-        <span id="typedText"></span><span class="cursor"></span>
-      </div>
-    </div>
-    <div class="actions">
-      <button id="replayBtn" type="button">إعادة الكتابة</button>
-    </div>
-  </div>
-
-  <script>
-    const lyricsLines = [
-      "يا هلا بك يا عذابي يا هلا",
-      "من عذابي قلت لعيونك هلا",
-      "يا هلا بك يا عذابي يا هلا"
-    ];
-
-    const fullText = lyricsLines.join("\n");
-    const typedEl = document.getElementById("typedText");
-    const replayBtn = document.getElementById("replayBtn");
-
-    let index = 0;
-    let timerId = null;
-
-    function typeStep() {
-      if (index <= fullText.length) {
-        typedEl.textContent = fullText.slice(0, index);
-        const ch = fullText[index - 1];
-        index++;
-        const delay = ch === "\n" ? 450 : 75;
-        timerId = setTimeout(typeStep, delay);
-      }
-    }
-
-    function startTyping() {
-      clearTimeout(timerId);
-      index = 0;
-      typedEl.textContent = "";
-      typeStep();
-    }
-
-    replayBtn.addEventListener("click", startTyping);
-    startTyping();
-  </script>
-</body>
-</html>
+      *    .        .       *        .      *
+   .       *     .     *        .       .
+        .    .   .---.   .    .     *     .
+     *      .   /  _  \    .     *   .
+        .      |  ( )  |  .    .       .
+     .    *     \  -  /      *    .
+        .     .  `---'   .      .     *
+   *       .     /  |  \    .       .
+        .       /___|___\      *    .
+     .     *   |  18   |   .     .
+        .      |  RIRI |      *     .
+     *    .    |_______|   .    .
+   .       .   /       \      .     *
+        .     /  *   *  \   .     .
+     *       /___________\      *
