@@ -9,7 +9,7 @@
     html, body {
       width: 100%;
       height: 100%;
-      background: radial-gradient(circle at 50% 45%, #141220 0%, #07060c 68%, #030306 100%);
+      background: radial-gradient(circle at 50% 45%, #151322 0%, #07060d 68%, #030306 100%);
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -53,19 +53,17 @@
       position: relative;
       width: min(88vw, 520px);
       aspect-ratio: 1 / 1;
-      border: 1px solid rgba(255, 245, 230, 0.2);
+      border: 1px solid rgba(255, 245, 230, 0.22);
       border-radius: 14px;
       overflow: hidden;
       background: #06060b;
-      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.78), inset 0 0 36px rgba(120, 140, 210, 0.08);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.8), inset 0 0 36px rgba(120, 140, 210, 0.08);
     }
 
     canvas {
       width: 100%;
       height: 100%;
       display: block;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
       cursor: grab;
     }
 
@@ -86,7 +84,7 @@
     }
 
     .btn {
-      background: rgba(22, 20, 34, 0.82);
+      background: rgba(22, 20, 34, 0.84);
       color: #efe5d8;
       border: 1px solid rgba(255, 245, 230, 0.22);
       border-radius: 999px;
@@ -101,7 +99,7 @@
     }
 
     .btn:hover {
-      background: rgba(40, 36, 60, 0.95);
+      background: rgba(42, 37, 64, 0.96);
       transform: translateY(-1px);
     }
 
@@ -121,6 +119,8 @@
   </div>
 
   <div class="controls">
+    <button class="btn" id="rotLeftBtn" type="button">⟲ Rotate L</button>
+    <button class="btn" id="rotRightBtn" type="button">⟳ Rotate R</button>
     <button class="btn" id="upBtn" type="button">↑ Up</button>
     <button class="btn" id="downBtn" type="button">↓ Down</button>
     <button class="btn" id="zoomInBtn" type="button">Zoom +</button>
@@ -133,14 +133,13 @@
     const canvas = document.getElementById("scene");
     const ctx = canvas.getContext("2d");
 
-    const W = 280;
-    const H = 280;
+    const W = 560;
+    const H = 560;
     canvas.width = W;
     canvas.height = H;
-    ctx.imageSmoothingEnabled = false;
 
-    const BASE_X = 140;
-    const BASE_Y = 256;
+    const BASE_X = 280;
+    const BASE_Y = 472;
 
     function mulberry32(seed) {
       let a = seed >>> 0;
@@ -162,27 +161,30 @@
     }
 
     function easeOutBack(t) {
-      const c1 = 1.25;
+      const c1 = 1.22;
       const c3 = c1 + 1;
       return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
     }
 
+    let panX = 0;
     let panY = 0;
     let zoom = 1.0;
+    let userYaw = 0; // horizontal depth rotation (-1 to 1)
+    let userRoll = 0; // tilt rotation in radians
     const MIN_ZOOM = 0.85;
-    const MAX_ZOOM = 3.4;
+    const MAX_ZOOM = 3.5;
 
     const stars = (() => {
       const rand = mulberry32(77341);
       const list = [];
-      for (let i = 0; i < 90; i++) {
+      for (let i = 0; i < 110; i++) {
         list.push({
-          x: Math.floor(rand() * W),
-          y: Math.floor(rand() * H),
-          size: rand() < 0.14 ? 2 : 1,
+          x: rand() * W,
+          y: rand() * H,
+          r: rand() < 0.16 ? 2.1 : 1.25,
           phase: rand() * Math.PI * 2,
           speed: 0.9 + rand() * 1.8,
-          warm: rand() < 0.4
+          warm: rand() < 0.45
         });
       }
       return list;
@@ -191,45 +193,51 @@
     const raindrops = (() => {
       const rand = mulberry32(55109);
       const list = [];
-      for (let i = 0; i < 68; i++) {
+      for (let i = 0; i < 80; i++) {
         list.push({
           x: rand() * W,
           y: rand() * H,
-          len: 4 + Math.floor(rand() * 5),
-          speed: 58 + rand() * 42,
-          alpha: 0.18 + rand() * 0.25
+          len: 9 + rand() * 8,
+          speed: 130 + rand() * 85,
+          alpha: 0.16 + rand() * 0.22
         });
       }
       return list;
     })();
 
+    // Harmonious, closely blended pink & crimson lilies + dense roses (3D-like coordinates)
     const BLOOMS = [
-      { x: 105, y: 112, scale: 1.05, angle: -0.22, type: "lily", petals: 6,
-        cDark: "#4a0915", cMid: "#b81d34", cLight: "#eb596e", cVein: "#781020", cCenter: "#3d1412", delay: 0.22, dur: 0.36 },
-      { x: 158, y: 118, scale: 1.00, angle: 0.28, type: "lily", petals: 6,
-        cDark: "#5c1638", cMid: "#c93b6b", cLight: "#f27ca3", cVein: "#851e45", cCenter: "#421620", delay: 0.24, dur: 0.36 },
-      { x: 132, y: 98, scale: 0.92, angle: 0.05, type: "rose", petals: 5,
-        cDark: "#521426", cMid: "#a8324c", cLight: "#db657d", cVein: "#731b32", cCenter: "#380d18", delay: 0.25, dur: 0.35 },
+      // Back & upper crown
+      { x: -64, y: -125, z: -0.55, scale: 1.02, angle: -0.25, type: "lily", petals: 6,
+        cDeep: "#591325", cMid: "#b82946", cBright: "#e86882", cVein: "#8a1b33", cCenter: "#471816", delay: 0.20, dur: 0.36 },
+      { x: 66, y: -120, z: -0.50, scale: 0.98, angle: 0.28, type: "lily", petals: 6,
+        cDeep: "#631b3d", cMid: "#c73c6d", cBright: "#f285a8", cVein: "#94254f", cCenter: "#4a1924", delay: 0.22, dur: 0.36 },
+      { x: 0, y: -145, z: -0.62, scale: 0.95, angle: 0.04, type: "rose", petals: 6,
+        cDeep: "#5e1c30", cMid: "#b53f5c", cBright: "#e67c94", cVein: "#872740", cCenter: "#42111d", delay: 0.23, dur: 0.35 },
+      { x: -34, y: -86, z: -0.25, scale: 0.92, angle: -0.15, type: "rose", petals: 6,
+        cDeep: "#662036", cMid: "#bf4866", cBright: "#ed879f", cVein: "#8f2c46", cCenter: "#471320", delay: 0.25, dur: 0.35 },
+      { x: 38, y: -84, z: -0.20, scale: 0.94, angle: 0.18, type: "rose", petals: 6,
+        cDeep: "#5c182c", cMid: "#b83b58", cBright: "#e87890", cVein: "#85233b", cCenter: "#3f101b", delay: 0.26, dur: 0.35 },
 
-      { x: 102, y: 152, scale: 1.22, angle: -0.34, type: "lily", petals: 6,
-        cDark: "#691948", cMid: "#dc4d96", cLight: "#f797c8", cVein: "#942262", cCenter: "#4f1928", delay: 0.28, dur: 0.38 },
-      { x: 168, y: 154, scale: 1.18, angle: 0.36, type: "lily", petals: 6,
-        cDark: "#570d1b", cMid: "#c9263c", cLight: "#f5677a", cVein: "#821424", cCenter: "#421512", delay: 0.30, dur: 0.38 },
-      { x: 136, y: 136, scale: 1.15, angle: 0.08, type: "lily", petals: 6,
-        cDark: "#6e1c4d", cMid: "#e3569e", cLight: "#faa7d1", cVein: "#9c2568", cCenter: "#521c2c", delay: 0.29, dur: 0.38 },
-      { x: 118, y: 178, scale: 0.95, angle: -0.15, type: "rose", petals: 5,
-        cDark: "#591c2c", cMid: "#b5435c", cLight: "#e3788e", cVein: "#7a263a", cCenter: "#380f18", delay: 0.33, dur: 0.35 },
-      { x: 156, y: 182, scale: 0.96, angle: 0.20, type: "rose", petals: 5,
-        cDark: "#5c1322", cMid: "#bd2a42", cLight: "#eb6e82", cVein: "#80192c", cCenter: "#3d0d16", delay: 0.34, dur: 0.35 },
+      // Mid bouquet cluster
+      { x: -78, y: -42, z: 0.15, scale: 1.18, angle: -0.36, type: "lily", petals: 6,
+        cDeep: "#6e1d4c", cMid: "#d44b91", cBright: "#fa9bc8", cVein: "#9e2869", cCenter: "#541d2c", delay: 0.27, dur: 0.38 },
+      { x: 78, y: -40, z: 0.18, scale: 1.15, angle: 0.35, type: "lily", petals: 6,
+        cDeep: "#611324", cMid: "#c72c44", cBright: "#f57387", cVein: "#911b2e", cCenter: "#4a1916", delay: 0.28, dur: 0.38 },
+      { x: -12, y: -52, z: 0.25, scale: 1.12, angle: 0.05, type: "rose", petals: 6,
+        cDeep: "#692238", cMid: "#c44d6a", cBright: "#f08ca3", cVein: "#942e48", cCenter: "#471320", delay: 0.29, dur: 0.36 },
+      { x: 24, y: -26, z: 0.32, scale: 1.06, angle: 0.20, type: "rose", petals: 6,
+        cDeep: "#631e34", cMid: "#bd4460", cBright: "#eb8299", cVein: "#8c2840", cCenter: "#42111c", delay: 0.31, dur: 0.36 },
 
-      { x: 138, y: 168, scale: 1.32, angle: -0.06, type: "lily", petals: 6,
-        cDark: "#6e1748", cMid: "#e8549f", cLight: "#ffa8d4", cVein: "#9c2164", cCenter: "#521928", delay: 0.35, dur: 0.40 },
-      { x: 114, y: 198, scale: 1.14, angle: -0.28, type: "lily", petals: 6,
-        cDark: "#5c0c1a", cMid: "#cf253b", cLight: "#f76d7f", cVein: "#871222", cCenter: "#421411", delay: 0.38, dur: 0.38 },
-      { x: 168, y: 196, scale: 1.12, angle: 0.28, type: "lily", petals: 6,
-        cDark: "#6b1847", cMid: "#de4e97", cLight: "#f799c8", cVein: "#962162", cCenter: "#4f1927", delay: 0.39, dur: 0.38 },
-      { x: 140, y: 206, scale: 1.02, angle: 0.04, type: "rose", petals: 5,
-        cDark: "#541828", cMid: "#b03b54", cLight: "#e07087", cVein: "#752236", cCenter: "#360e17", delay: 0.41, dur: 0.36 }
+      // Front hero lilies & roses with rich shading, stamens & dewdrops
+      { x: -24, y: 12, z: 0.65, scale: 1.32, angle: -0.10, type: "lily", petals: 6,
+        cDeep: "#731b4e", cMid: "#de5399", cBright: "#ffb5da", cVein: "#a3246b", cCenter: "#591e2e", delay: 0.33, dur: 0.40 },
+      { x: 56, y: 18, z: 0.58, scale: 1.18, angle: 0.28, type: "lily", petals: 6,
+        cDeep: "#661224", cMid: "#cf2d46", cBright: "#f7798d", cVein: "#961b30", cCenter: "#4d1a16", delay: 0.35, dur: 0.38 },
+      { x: -64, y: 38, z: 0.50, scale: 1.05, angle: -0.32, type: "rose", petals: 6,
+        cDeep: "#611c30", cMid: "#ba415e", cBright: "#e87e96", cVein: "#8a263e", cCenter: "#3f101b", delay: 0.37, dur: 0.36 },
+      { x: 14, y: 54, z: 0.72, scale: 1.14, angle: 0.08, type: "lily", petals: 6,
+        cDeep: "#701a4c", cMid: "#d94e94", cBright: "#ffa8d3", cVein: "#9e2367", cCenter: "#541c2b", delay: 0.39, dur: 0.38 }
     ];
 
     function quadPoint(p0, p1, p2, t) {
@@ -241,230 +249,325 @@
     }
 
     function swayAt(y, time, weight = 1.0) {
-      const hFactor = Math.max(0, (BASE_Y - y) / 190);
-      return (Math.sin(time * 1.4 + y * 0.015) * 1.5 + Math.cos(time * 0.8) * 0.5) * hFactor * weight;
-    }
-
-    function drawPixel(x, y, color, alpha = 1) {
-      const px = Math.round(x);
-      const py = Math.round(y);
-      if (px < 0 || py < 0 || px >= W || py >= H) return;
-      if (alpha < 1) {
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-        ctx.fillStyle = color;
-        ctx.fillRect(px, py, 1, 1);
-        ctx.restore();
-      } else {
-        ctx.fillStyle = color;
-        ctx.fillRect(px, py, 1, 1);
-      }
+      const hFactor = Math.max(0, (BASE_Y - y) / 360);
+      return (Math.sin(time * 1.35 + y * 0.012) * 3.2 + Math.cos(time * 0.75) * 1.1) * hFactor * weight;
     }
 
     function drawMoonAndStars(time, alpha) {
       for (const st of stars) {
         const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * st.speed + st.phase));
-        drawPixel(st.x, st.y, st.warm ? "#f9e7c8" : "#c4d4f5", alpha * tw * 0.8);
+        ctx.save();
+        ctx.globalAlpha = alpha * tw * 0.85;
+        ctx.fillStyle = st.warm ? "#f9e7c8" : "#c7d7f7";
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
 
-      const mx = 46;
-      const my = 44;
-      const r = 11;
-      for (let dy = -r - 4; dy <= r + 4; dy++) {
-        for (let dx = -r - 4; dx <= r + 4; dx++) {
-          const dist = Math.hypot(dx, dy);
-          if (dist <= r) {
-            const isCrater = (dx === -3 && dy === -2) || (dx === 4 && dy === 3) || (dx === -1 && dy === 5);
-            drawPixel(mx + dx, my + dy, isCrater ? "#d4c39e" : "#fff4d6", alpha * 0.92);
-          } else if (dist <= r + 3.5) {
-            drawPixel(mx + dx, my + dy, "#e8d8b5", alpha * 0.14);
-          }
-        }
-      }
+      const mx = 88;
+      const my = 84;
+      const r = 22;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const halo = ctx.createRadialGradient(mx, my, r * 0.6, mx, my, r * 2.4);
+      halo.addColorStop(0, "rgba(255, 242, 205, 0.24)");
+      halo.addColorStop(1, "rgba(255, 242, 205, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(mx, my, r * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      const moonGrad = ctx.createRadialGradient(mx - 6, my - 6, 3, mx, my, r);
+      moonGrad.addColorStop(0, "#fff8e3");
+      moonGrad.addColorStop(0.75, "#f0dfba");
+      moonGrad.addColorStop(1, "#cfb98e");
+      ctx.fillStyle = moonGrad;
+      ctx.beginPath();
+      ctx.arc(mx, my, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     function drawRain(dt, alpha) {
       ctx.save();
       for (const drop of raindrops) {
         drop.y += drop.speed * dt;
-        drop.x -= drop.speed * 0.18 * dt;
+        drop.x -= drop.speed * 0.16 * dt;
         if (drop.y > H) {
           drop.y = -drop.len;
-          drop.x = Math.random() * (W + 25);
+          drop.x = Math.random() * (W + 40);
         }
-        ctx.strokeStyle = `rgba(185, 212, 255, ${drop.alpha * alpha})`;
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = `rgba(190, 216, 255, ${drop.alpha * alpha})`;
+        ctx.lineWidth = 1.25;
         ctx.beginPath();
         ctx.moveTo(drop.x, drop.y);
-        ctx.lineTo(drop.x - drop.len * 0.22, drop.y + drop.len);
+        ctx.lineTo(drop.x - drop.len * 0.2, drop.y + drop.len);
         ctx.stroke();
       }
       ctx.restore();
     }
 
-    function drawFoliageAndStems(masterT, time) {
-      const stemCount = 14;
-      for (let i = 0; i < stemCount; i++) {
-        const uNorm = i / (stemCount - 1);
-        const tx = lerp(82, 198, uNorm);
-        const ty = lerp(194, 134, Math.sin(uNorm * Math.PI));
-        const cx = lerp(102, 178, uNorm);
-        const cy = lerp(234, 196, Math.sin(uNorm * Math.PI));
-        const startX = BASE_X + (uNorm - 0.5) * 20;
+    function drawPinkBow(x, y, scale, rot, alpha) {
+      if (alpha <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.scale(scale, scale);
 
+      // Ribbon tails
+      ctx.fillStyle = "#c94c7e";
+      ctx.beginPath();
+      ctx.moveTo(-4, 4);
+      ctx.lineTo(-22, 34);
+      ctx.lineTo(-10, 38);
+      ctx.lineTo(0, 10);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(4, 4);
+      ctx.lineTo(22, 34);
+      ctx.lineTo(10, 38);
+      ctx.lineTo(0, 10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Left & right bow loops with smooth pink gradient
+      const loopGrad = ctx.createLinearGradient(0, -18, 0, 14);
+      loopGrad.addColorStop(0, "#ff9ec7");
+      loopGrad.addColorStop(0.55, "#e6649b");
+      loopGrad.addColorStop(1, "#a83364");
+      ctx.fillStyle = loopGrad;
+
+      ctx.beginPath();
+      ctx.ellipse(-18, -2, 16, 10, -0.28, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.ellipse(18, -2, 16, 10, 0.28, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Center knot
+      ctx.fillStyle = "#f279ad";
+      ctx.beginPath();
+      ctx.roundRect(-6, -7, 12, 12, 4);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawFoliageAndWrap(masterT, time) {
+      const cosY = Math.cos(userYaw * 0.65);
+      const sinY = Math.sin(userYaw * 0.65);
+
+      // Soft pink bouquet wrapping cone
+      const wrapP = easeOutCubic(Math.max(0, Math.min(1, (masterT - 0.10) / 0.34)));
+      if (wrapP > 0) {
+        ctx.save();
+        ctx.globalAlpha = wrapP * 0.92;
+        const wrapGrad = ctx.createLinearGradient(150, 340, 410, 470);
+        wrapGrad.addColorStop(0, "#e378a5");
+        wrapGrad.addColorStop(0.5, "#f7a8c9");
+        wrapGrad.addColorStop(1, "#b54877");
+        ctx.fillStyle = wrapGrad;
+
+        ctx.beginPath();
+        ctx.moveTo(BASE_X - 96 * cosY, 342);
+        ctx.quadraticCurveTo(BASE_X, 382, BASE_X + 96 * cosY, 342);
+        ctx.lineTo(BASE_X + 26 * cosY, BASE_Y - 12);
+        ctx.quadraticCurveTo(BASE_X, BASE_Y + 4, BASE_X - 26 * cosY, BASE_Y - 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Lush green leaves & stems
+      const leafCount = 16;
+      for (let i = 0; i < leafCount; i++) {
+        const u = i / (leafCount - 1);
+        const rawX = lerp(-92, 92, u);
+        const rx = rawX * cosY;
         const p = Math.max(0, Math.min(1, (masterT - (0.04 + (i % 5) * 0.025)) / 0.36));
         if (p <= 0) continue;
         const eased = easeOutCubic(p);
 
-        const steps = 42;
-        const maxStep = Math.floor(steps * eased);
-        for (let s = 0; s <= maxStep; s++) {
-          const t = s / steps;
-          const pt = quadPoint({ x: startX, y: BASE_Y }, { x: cx, y: cy }, { x: tx, y: ty }, t);
-          const sx = pt.x + swayAt(pt.y, time, 0.8) * t;
-          drawPixel(sx - 1, pt.y, "#1a301d");
-          drawPixel(sx, pt.y, "#366137");
-          drawPixel(sx + 1, pt.y, "#5c8f56");
-        }
+        const tipX = BASE_X + rx * 1.12;
+        const tipY = lerp(355, 225, Math.sin(u * Math.PI)) * eased + BASE_Y * (1 - eased);
+        const sway = swayAt(tipY, time, 0.85);
 
-        if (eased > 0.25) {
-          const leafP = Math.min(1, (eased - 0.25) / 0.75);
-          const dir = i % 2 === 0 ? -1 : 1;
-          const baseLeaf = quadPoint({ x: startX, y: BASE_Y }, { x: cx, y: cy }, { x: tx, y: ty }, 0.55);
-          const maxLen = 14 * leafP;
-          for (let l = 0; l <= maxLen; l++) {
-            const lt = l / 14;
-            const halfW = Math.max(0.5, Math.sin(lt * Math.PI) * 3.2);
-            const lx = baseLeaf.x + dir * l + swayAt(baseLeaf.y, time, 0.8) * 0.55;
-            const ly = baseLeaf.y - l * 0.42;
-            for (let w = -Math.ceil(halfW); w <= Math.ceil(halfW); w++) {
-              const col = w < 0 ? "#284a2b" : (w === 0 ? "#689c60" : "#3e6e3e");
-              drawPixel(lx, ly + w, col);
-            }
-          }
-        }
+        ctx.save();
+        ctx.strokeStyle = "#356137";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(BASE_X + rx * 0.2, BASE_Y - 14);
+        ctx.quadraticCurveTo(BASE_X + rx * 0.7, (BASE_Y + tipY) * 0.5, tipX + sway, tipY);
+        ctx.stroke();
+
+        // Smooth leaf blade
+        ctx.translate(tipX + sway, tipY);
+        ctx.rotate(rx * 0.008 + sway * 0.005);
+        const leafGrad = ctx.createLinearGradient(0, -14, 0, 14);
+        leafGrad.addColorStop(0, "#75ab6c");
+        leafGrad.addColorStop(0.55, "#3d6e40");
+        leafGrad.addColorStop(1, "#1e3b22");
+        ctx.fillStyle = leafGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 8 * eased, 22 * eased, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
 
-      const wrapP = easeOutCubic(Math.max(0, Math.min(1, (masterT - 0.12) / 0.32)));
-      if (wrapP > 0) {
-        const cols = 44;
-        const activeCols = Math.floor(cols * wrapP);
-        for (let c = 0; c <= activeCols; c++) {
-          const u = c / cols;
-          const wx = lerp(98, 182, u);
-          const topY = lerp(252, 224, Math.sin(u * Math.PI));
-          const botY = 262;
-          for (let y = Math.round(topY); y <= botY; y++) {
-            const isRim = y === Math.round(topY) || y === botY;
-            const col = isRim ? "#f5a9c8" : (u < 0.5 ? "#c4628b" : "#d97ca3");
-            drawPixel(wx, y, col);
-          }
-        }
+      // Pink ribbons/bows on the bouquet
+      const bowP = easeOutCubic(Math.max(0, Math.min(1, (masterT - 0.16) / 0.32)));
+      if (bowP > 0) {
+        drawPinkBow(BASE_X, 376, 1.15 * bowP, userYaw * 0.35, bowP);
+        drawPinkBow(BASE_X - 58 * cosY, 312, 0.72 * bowP, -0.35 + userYaw * 0.3, bowP * 0.9);
+        drawPinkBow(BASE_X + 60 * cosY, 316, 0.72 * bowP, 0.35 + userYaw * 0.3, bowP * 0.9);
       }
     }
 
-    function drawBloom(bloom, progress, time) {
-      if (progress <= 0) return;
+    function drawRose(bloom, openRatio, time) {
+      const fx = BASE_X + bloom.x * Math.cos(userYaw * 0.75) + swayAt(BASE_Y + bloom.y, time, 1.0);
+      const fy = BASE_Y + bloom.y + bloom.z * 8 * Math.sin(userYaw * 0.75);
+      const s = bloom.scale * lerp(0.35, 1.0, openRatio);
 
-      const stemP = Math.min(1, progress / 0.42);
-      const steps = 36;
-      const maxStep = Math.floor(steps * stemP);
-      const ctrl = { x: lerp(BASE_X, bloom.x, 0.5), y: lerp(BASE_Y, bloom.y, 0.55) + 12 };
-      const end = { x: bloom.x, y: bloom.y };
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate(bloom.angle + swayAt(fy, time, 1.0) * 0.012);
+      ctx.scale(s, s);
 
-      for (let i = 0; i <= maxStep; i++) {
-        const t = i / steps;
-        const pt = quadPoint({ x: BASE_X, y: BASE_Y }, ctrl, end, t);
-        const sx = pt.x + swayAt(pt.y, time, 0.9) * t;
-        drawPixel(sx, pt.y, "#234227");
-        drawPixel(sx + 1, pt.y, "#3d6b3e");
-      }
-
-      const bloomP = Math.max(0, (progress - 0.28) / 0.72);
-      if (bloomP <= 0) return;
-
-      const openRatio = Math.min(1, easeOutBack(Math.min(1, bloomP)));
-      const fx = bloom.x + swayAt(bloom.y, time, 1.0);
-      const fy = bloom.y;
-      const rot = swayAt(fy, time, 1.0) * 0.02 + bloom.angle;
-
-      const spread = lerp(0.32, 1.0, openRatio);
-      const lenScale = lerp(0.55, 1.0, openRatio);
-      const isLily = bloom.type === "lily";
-      const petalCount = bloom.petals;
-
-      for (let p = 0; p < petalCount; p++) {
-        const petalAngle = (p / petalCount) * Math.PI * 2 - Math.PI / 2 + rot;
-        const cosA = Math.cos(petalAngle);
-        const sinA = Math.sin(petalAngle);
-
-        const pLen = (isLily ? (p % 2 === 0 ? 24 : 20.5) : 17) * bloom.scale * lenScale;
-        const pWidth = (isLily ? (p % 2 === 0 ? 10.5 : 8.8) : 9.2) * bloom.scale * spread;
-
-        const maxL = Math.ceil(pLen);
-        for (let l = 0; l <= maxL; l++) {
-          const u = l / Math.max(1, pLen);
-          const profile = isLily
-            ? Math.sin(Math.pow(u, 0.68) * Math.PI)
-            : Math.sin(u * Math.PI) * (0.78 + 0.22 * Math.cos(u * Math.PI * 0.5));
-          const halfW = profile * pWidth;
-          const maxW = Math.ceil(halfW);
-
-          for (let w = -maxW; w <= maxW; w++) {
-            const vNorm = Math.abs(w) / Math.max(0.5, halfW);
-            if (vNorm > 1.02) continue;
-
-            let col = bloom.cMid;
-            if (u < 0.16) {
-              col = bloom.cCenter;
-            } else if (vNorm > 0.76 || u > 0.95) {
-              col = bloom.cDark;
-            } else if (isLily && Math.abs(w) <= 1.1 * bloom.scale && u > 0.22 && u < 0.86) {
-              col = bloom.cVein;
-            } else if (u > 0.35 && vNorm < 0.45) {
-              col = bloom.cLight;
-            }
-
-            const finalX = fx + l * cosA - w * sinA;
-            const finalY = fy + l * sinA + w * cosA;
-            drawPixel(finalX, finalY, col);
-          }
-        }
-      }
-
-      const coreR = Math.max(2, 3.6 * bloom.scale * openRatio);
-      for (let dy = -Math.ceil(coreR); dy <= Math.ceil(coreR); dy++) {
-        for (let dx = -Math.ceil(coreR); dx <= Math.ceil(coreR); dx++) {
-          if (dx * dx + dy * dy <= coreR * coreR) {
-            drawPixel(fx + dx, fy + dy, bloom.cCenter);
-          }
-        }
-      }
-
-      const stamenCount = isLily ? 12 : 7;
-      for (let s = 0; s < stamenCount; s++) {
-        const ang = (s / stamenCount) * Math.PI * 2 + rot * 0.5;
-        const reach = (isLily ? 7.5 : 4.5) * bloom.scale * openRatio;
-        for (let step = 1; step <= Math.ceil(reach); step++) {
-          const sx = fx + Math.cos(ang) * step;
-          const sy = fy + Math.sin(ang) * step;
-          drawPixel(sx, sy, step === Math.ceil(reach) ? "#f7c24c" : "#d9ebad");
-        }
-      }
-
-      const dewOffsets = [
-        { dx: 7 * bloom.scale, dy: -6 * bloom.scale },
-        { dx: -8 * bloom.scale, dy: 5 * bloom.scale },
-        { dx: 5 * bloom.scale, dy: 8 * bloom.scale }
+      // Outer & inner layered rose petals with smooth color transitions
+      const layers = [
+        { r: 24, count: 6, fill: bloom.cDeep, offset: 0.45 },
+        { r: 17, count: 5, fill: bloom.cMid, offset: 0.25 },
+        { r: 11, count: 4, fill: bloom.cBright, offset: 0.1 }
       ];
-      for (const dw of dewOffsets) {
-        const dAng = Math.atan2(dw.dy, dw.dx) + rot;
-        const dDist = Math.hypot(dw.dx, dw.dy) * openRatio;
-        const px = fx + Math.cos(dAng) * dDist;
-        const py = fy + Math.sin(dAng) * dDist;
-        drawPixel(px, py, "#e6f6ff");
-        drawPixel(px + 1, py, "#9fd3f5");
+
+      for (const layer of layers) {
+        for (let i = 0; i < layer.count; i++) {
+          const ang = (i / layer.count) * Math.PI * 2 + layer.offset;
+          ctx.save();
+          ctx.rotate(ang);
+          const grad = ctx.createRadialGradient(0, -layer.r * 0.4, 2, 0, 0, layer.r);
+          grad.addColorStop(0, bloom.cBright);
+          grad.addColorStop(0.55, layer.fill);
+          grad.addColorStop(1, bloom.cDeep);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(0, -layer.r * 0.52, layer.r * 0.68, layer.r * 0.56, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
       }
+
+      // Rose heart
+      ctx.fillStyle = bloom.cCenter;
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawLily(bloom, openRatio, time) {
+      const fx = BASE_X + bloom.x * Math.cos(userYaw * 0.75) + swayAt(BASE_Y + bloom.y, time, 1.0);
+      const fy = BASE_Y + bloom.y + bloom.z * 8 * Math.sin(userYaw * 0.75);
+      const s = bloom.scale * lerp(0.35, 1.0, openRatio);
+      const spread = lerp(0.35, 1.0, openRatio);
+
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate(bloom.angle + swayAt(fy, time, 1.0) * 0.012);
+      ctx.scale(s, s);
+
+      for (let p = 0; p < bloom.petals; p++) {
+        const ang = (p / bloom.petals) * Math.PI * 2 - Math.PI / 2;
+        const pLen = p % 2 === 0 ? 48 : 41;
+        const pWid = (p % 2 === 0 ? 18 : 15) * spread;
+
+        ctx.save();
+        ctx.rotate(ang);
+
+        // Smoothly shaded lily petal (no stipple gaps)
+        const pGrad = ctx.createLinearGradient(0, 0, pLen, 0);
+        pGrad.addColorStop(0, bloom.cCenter);
+        pGrad.addColorStop(0.18, bloom.cDeep);
+        pGrad.addColorStop(0.55, bloom.cMid);
+        pGrad.addColorStop(0.88, bloom.cBright);
+        pGrad.addColorStop(1, bloom.cDeep);
+
+        ctx.fillStyle = pGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(pLen * 0.35, -pWid, pLen * 0.82, -pWid * 0.72, pLen, 0);
+        ctx.bezierCurveTo(pLen * 0.82, pWid * 0.72, pLen * 0.35, pWid, 0, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle midrib vein & throat spots (clear on zoom)
+        ctx.strokeStyle = bloom.cVein;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(4, 0);
+        ctx.lineTo(pLen * 0.84, 0);
+        ctx.stroke();
+
+        ctx.fillStyle = bloom.cCenter;
+        for (let sp = 1; sp <= 4; sp++) {
+          const sx = pLen * (0.16 + sp * 0.06);
+          const sy = (sp % 2 === 0 ? 1 : -1) * (2.2 + sp * 0.4);
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // Stamens with filaments & golden-amber anthers (crisp when zoomed in)
+      const stamenCount = 6;
+      for (let st = 0; st < stamenCount; st++) {
+        const sAng = (st / stamenCount) * Math.PI * 2 + 0.35;
+        const tipX = Math.cos(sAng) * 18 * openRatio;
+        const tipY = Math.sin(sAng) * 18 * openRatio;
+        const ctrlX = Math.cos(sAng - 0.25) * 10 * openRatio;
+        const ctrlY = Math.sin(sAng - 0.25) * 10 * openRatio;
+
+        ctx.strokeStyle = "#e3f0be";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, tipX, tipY);
+        ctx.stroke();
+
+        ctx.fillStyle = "#f7c348";
+        ctx.beginPath();
+        ctx.ellipse(tipX, tipY, 3.4, 2.0, sAng, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Glowing dewdrops on petals
+      const dewdrops = [
+        { x: 22, y: -6 },
+        { x: -24, y: 8 },
+        { x: 14, y: 18 }
+      ];
+      for (const dw of dewdrops) {
+        const dx = dw.x * openRatio;
+        const dy = dw.y * openRatio;
+        ctx.fillStyle = "rgba(232, 248, 255, 0.9)";
+        ctx.beginPath();
+        ctx.arc(dx, dy, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(dx - 0.7, dy - 0.7, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
     }
 
     let startTime = null;
@@ -491,17 +594,51 @@
       drawMoonAndStars(elapsedSec, envAlpha);
 
       ctx.save();
-      ctx.translate(W / 2, H / 2 + panY);
+      ctx.translate(W / 2 + panX, H / 2 + panY);
+      ctx.rotate(userRoll);
       ctx.scale(zoom, zoom);
       ctx.translate(-W / 2, -H / 2);
 
       const masterT = Math.min(1, elapsedSec / 3.8);
-      drawFoliageAndStems(masterT, elapsedSec);
+      drawFoliageAndWrap(masterT, elapsedSec);
 
-      for (let i = 0; i < BLOOMS.length; i++) {
-        const b = BLOOMS[i];
+      // Sort blooms by depth + yaw so rotating feels 3D
+      const sorted = BLOOMS
+        .map((b, idx) => ({
+          b,
+          idx,
+          depth: b.z * Math.cos(userYaw) + (b.x / 100) * Math.sin(userYaw)
+        }))
+        .sort((a, b) => a.depth - b.depth);
+
+      for (const item of sorted) {
+        const { b } = item;
         const p = Math.max(0, Math.min(1, (masterT - b.delay) / b.dur));
-        drawBloom(b, p, elapsedSec);
+        if (p <= 0) continue;
+
+        // Stem
+        const stemP = Math.min(1, p / 0.42);
+        const fx = BASE_X + b.x * Math.cos(userYaw * 0.75) + swayAt(BASE_Y + b.y, elapsedSec, 1.0);
+        const fy = BASE_Y + b.y + b.z * 8 * Math.sin(userYaw * 0.75);
+        const ctrl = { x: lerp(BASE_X, fx, 0.5), y: lerp(BASE_Y, fy, 0.55) + 22 };
+        const endPt = quadPoint({ x: BASE_X, y: BASE_Y - 12 }, ctrl, { x: fx, y: fy }, easeOutCubic(stemP));
+
+        ctx.strokeStyle = "#2c522e";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(BASE_X, BASE_Y - 12);
+        ctx.quadraticCurveTo(ctrl.x, ctrl.y, endPt.x, endPt.y);
+        ctx.stroke();
+
+        const bloomP = Math.max(0, (p - 0.28) / 0.72);
+        if (bloomP > 0) {
+          const openRatio = Math.min(1, easeOutBack(Math.min(1, bloomP)));
+          if (b.type === "rose") {
+            drawRose(b, openRatio, elapsedSec);
+          } else {
+            drawLily(b, openRatio, elapsedSec);
+          }
+        }
       }
 
       ctx.restore();
@@ -518,23 +655,31 @@
       animId = requestAnimationFrame(render);
     }
 
+    // Drag to rotate & pan, wheel/pinch to zoom
     let dragging = false;
+    let lastX = 0;
     let lastY = 0;
     let pinchStartDist = null;
     let pinchStartZoom = 1;
 
     canvas.addEventListener("pointerdown", (e) => {
       dragging = true;
+      lastX = e.clientX;
       lastY = e.clientY;
       canvas.setPointerCapture(e.pointerId);
     });
 
     canvas.addEventListener("pointermove", (e) => {
       if (!dragging) return;
-      const scaleFactor = H / canvas.getBoundingClientRect().height;
+      const rect = canvas.getBoundingClientRect();
+      const scaleFactor = W / rect.width;
+      const dx = (e.clientX - lastX) * scaleFactor;
       const dy = (e.clientY - lastY) * scaleFactor;
+      lastX = e.clientX;
       lastY = e.clientY;
-      panY = Math.max(-110, Math.min(110, panY + dy));
+
+      userYaw = Math.max(-1.2, Math.min(1.2, userYaw + dx * 0.006));
+      panY = Math.max(-160, Math.min(160, panY + dy));
     });
 
     canvas.addEventListener("pointerup", (e) => {
@@ -546,10 +691,10 @@
 
     canvas.addEventListener("wheel", (e) => {
       e.preventDefault();
-      if (e.shiftKey || Math.abs(e.deltaY) < 12) {
-        panY = Math.max(-110, Math.min(110, panY + e.deltaY * 0.25));
+      if (e.shiftKey) {
+        panY = Math.max(-160, Math.min(160, panY + e.deltaY * 0.35));
       } else {
-        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        const factor = e.deltaY < 0 ? 1.13 : 0.88;
         zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom * factor));
       }
     }, { passive: false });
@@ -578,21 +723,32 @@
       pinchStartDist = null;
     });
 
+    document.getElementById("rotLeftBtn").addEventListener("click", () => {
+      userYaw = Math.max(-1.2, userYaw - 0.18);
+      userRoll = Math.max(-0.35, userRoll - 0.06);
+    });
+    document.getElementById("rotRightBtn").addEventListener("click", () => {
+      userYaw = Math.min(1.2, userYaw + 0.18);
+      userRoll = Math.min(0.35, userRoll + 0.06);
+    });
     document.getElementById("upBtn").addEventListener("click", () => {
-      panY = Math.max(-110, panY - 14);
+      panY = Math.max(-160, panY - 24);
     });
     document.getElementById("downBtn").addEventListener("click", () => {
-      panY = Math.min(110, panY + 14);
+      panY = Math.min(160, panY + 24);
     });
     document.getElementById("zoomInBtn").addEventListener("click", () => {
-      zoom = Math.min(MAX_ZOOM, zoom * 1.2);
+      zoom = Math.min(MAX_ZOOM, zoom * 1.22);
     });
     document.getElementById("zoomOutBtn").addEventListener("click", () => {
-      zoom = Math.max(MIN_ZOOM, zoom / 1.2);
+      zoom = Math.max(MIN_ZOOM, zoom / 1.22);
     });
     document.getElementById("resetBtn").addEventListener("click", () => {
+      panX = 0;
       panY = 0;
       zoom = 1.0;
+      userYaw = 0;
+      userRoll = 0;
     });
     document.getElementById("replayBtn").addEventListener("click", startAnimation);
 
