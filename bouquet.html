@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=4.0, user-scalable=no" />
-  <title>Who needs flowers when you can code them?</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moonlight &amp; Rain</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -17,7 +17,6 @@
       justify-content: center;
       font-family: Georgia, "Times New Roman", serif;
       color: #f6efe4;
-      touch-action: none;
     }
 
     .headline {
@@ -29,7 +28,7 @@
       line-height: 1.12;
       letter-spacing: 0.4px;
       user-select: none;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       padding: 0 12px;
     }
 
@@ -64,69 +63,17 @@
       width: 100%;
       height: 100%;
       display: block;
-      cursor: grab;
-    }
-
-    canvas:active {
-      cursor: grabbing;
-    }
-
-    .controls {
-      position: relative;
-      z-index: 3;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      margin-top: 10px;
-      padding: 0 10px;
-    }
-
-    .btn {
-      background: rgba(22, 20, 34, 0.84);
-      color: #efe5d8;
-      border: 1px solid rgba(255, 245, 230, 0.22);
-      border-radius: 999px;
-      padding: 5px 11px;
-      font-family: system-ui, -apple-system, sans-serif;
-      font-size: 0.76rem;
-      letter-spacing: 0.2px;
-      cursor: pointer;
-      backdrop-filter: blur(6px);
-      transition: background 0.18s ease, transform 0.12s ease;
-      user-select: none;
-    }
-
-    .btn:hover {
-      background: rgba(42, 37, 64, 0.96);
-      transform: translateY(-1px);
-    }
-
-    .btn:active {
-      transform: translateY(0);
     }
   </style>
 </head>
 <body>
   <div class="headline">
-    <span class="line1">Who needs flowers</span>
-    <span class="line2">when you can code them?</span>
+    <span class="line1">Moonlight &amp; Rain</span>
+    <span class="line2">over a living sea</span>
   </div>
 
   <div class="square-frame" id="frame">
     <canvas id="scene"></canvas>
-  </div>
-
-  <div class="controls">
-    <button class="btn" id="rotLeftBtn" type="button">⟲ Rotate L</button>
-    <button class="btn" id="rotRightBtn" type="button">⟳ Rotate R</button>
-    <button class="btn" id="upBtn" type="button">↑ Up</button>
-    <button class="btn" id="downBtn" type="button">↓ Down</button>
-    <button class="btn" id="zoomInBtn" type="button">Zoom +</button>
-    <button class="btn" id="zoomOutBtn" type="button">Zoom −</button>
-    <button class="btn" id="resetBtn" type="button">Reset</button>
-    <button class="btn" id="replayBtn" type="button">Replay ↻</button>
   </div>
 
   <script>
@@ -137,10 +84,6 @@
     const H = 560;
     canvas.width = W;
     canvas.height = H;
-
-    const CENTER_X = 280;
-    const BOUQUET_Y = 232;
-    const HANDLE_Y = 472;
 
     function mulberry32(seed) {
       let a = seed >>> 0;
@@ -153,37 +96,16 @@
       };
     }
 
-    function lerp(a, b, t) {
-      return a + (b - a) * t;
-    }
-
-    function easeOutCubic(t) {
-      return 1 - Math.pow(1 - t, 3);
-    }
-
-    function easeOutBack(t) {
-      const c1 = 1.2;
-      const c3 = c1 + 1;
-      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-    }
-
-    let panY = 0;
-    let zoom = 1.0;
-    let userYaw = 0;
-    let userRoll = 0;
-    const MIN_ZOOM = 0.85;
-    const MAX_ZOOM = 3.5;
-
     const stars = (() => {
-      const rand = mulberry32(77341);
+      const rand = mulberry32(88421);
       const list = [];
-      for (let i = 0; i < 100; i++) {
+      for (let i = 0; i < 130; i++) {
         list.push({
           x: rand() * W,
-          y: rand() * H,
-          r: rand() < 0.16 ? 2.0 : 1.2,
+          y: rand() * (H * 0.52),
+          r: rand() < 0.18 ? 2.1 : 1.25,
           phase: rand() * Math.PI * 2,
-          speed: 0.9 + rand() * 1.8,
+          speed: 0.9 + rand() * 2.0,
           warm: rand() < 0.45
         });
       }
@@ -191,83 +113,73 @@
     })();
 
     const raindrops = (() => {
-      const rand = mulberry32(55109);
+      const rand = mulberry32(41903);
       const list = [];
-      for (let i = 0; i < 75; i++) {
+      for (let i = 0; i < 115; i++) {
         list.push({
           x: rand() * W,
           y: rand() * H,
-          len: 9 + rand() * 7,
-          speed: 125 + rand() * 80,
-          alpha: 0.16 + rand() * 0.22
+          len: 10 + rand() * 10,
+          speed: 170 + rand() * 110,
+          alpha: 0.18 + rand() * 0.24
         });
       }
       return list;
     })();
 
-    const BLOOMS = [
-      { x: -105, y: -85, z: -0.65, scale: 0.96, angle: -0.35, type: "rose", cDeep: "#5e1c30", cMid: "#b83f5c", cBright: "#eb889f", cCenter: "#42111d", delay: 0.08, dur: 0.28 },
-      { x: -52, y: -110, z: -0.68, scale: 1.02, angle: -0.18, type: "lily", cDeep: "#591325", cMid: "#b82946", cBright: "#f0758e", cCenter: "#471816", delay: 0.09, dur: 0.28 },
-      { x: 6, y: -118, z: -0.70, scale: 0.98, angle: 0.04, type: "rose", cDeep: "#631b3d", cMid: "#c73c6d", cBright: "#f792b4", cCenter: "#4a1924", delay: 0.10, dur: 0.28 },
-      { x: 66, y: -106, z: -0.66, scale: 1.02, angle: 0.22, type: "lily", cDeep: "#631b3d", cMid: "#c73c6d", cBright: "#f792b4", cCenter: "#4a1924", delay: 0.11, dur: 0.28 },
-      { x: 114, y: -80, z: -0.60, scale: 0.96, angle: 0.36, type: "rose", cDeep: "#5c182c", cMid: "#b83b58", cBright: "#ed859c", cCenter: "#3f101b", delay: 0.12, dur: 0.28 },
+    const ripples = (() => {
+      const rand = mulberry32(90210);
+      const list = [];
+      for (let i = 0; i < 24; i++) {
+        list.push({
+          x: 35 + rand() * (W - 70),
+          y: H * 0.58 + rand() * (H * 0.38),
+          age: rand() * 2.5,
+          maxAge: 1.8 + rand() * 1.4,
+          maxR: 12 + rand() * 18
+        });
+      }
+      return list;
+    })();
 
-      { x: -126, y: -42, z: -0.25, scale: 1.06, angle: -0.45, type: "lily", cDeep: "#6e1d4c", cMid: "#d44b91", cBright: "#ffa8d2", cCenter: "#541d2c", delay: 0.13, dur: 0.30 },
-      { x: -74, y: -62, z: -0.22, scale: 0.98, angle: -0.20, type: "rose", cDeep: "#662036", cMid: "#bf4866", cBright: "#f294ab", cCenter: "#471320", delay: 0.14, dur: 0.30 },
-      { x: -18, y: -70, z: -0.20, scale: 1.04, angle: -0.05, type: "lily", cDeep: "#591325", cMid: "#b82946", cBright: "#f0758e", cCenter: "#471816", delay: 0.15, dur: 0.30 },
-      { x: 38, y: -66, z: -0.22, scale: 0.98, angle: 0.15, type: "rose", cDeep: "#631e34", cMid: "#bd4460", cBright: "#f08ea4", cCenter: "#42111c", delay: 0.16, dur: 0.30 },
-      { x: 92, y: -54, z: -0.24, scale: 1.05, angle: 0.32, type: "lily", cDeep: "#611324", cMid: "#c72c44", cBright: "#fa8295", cCenter: "#4a1916", delay: 0.17, dur: 0.30 },
-      { x: 132, y: -32, z: -0.25, scale: 0.96, angle: 0.44, type: "rose", cDeep: "#5e1c30", cMid: "#b53f5c", cBright: "#eb889f", cCenter: "#42111d", delay: 0.18, dur: 0.30 },
+    function drawSkyMoonAndStars(time, alpha) {
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.56);
+      skyGrad.addColorStop(0, "#050712");
+      skyGrad.addColorStop(0.55, "#0d1226");
+      skyGrad.addColorStop(1, "#18213d");
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, H * 0.56);
 
-      { x: -102, y: -4, z: 0.22, scale: 1.10, angle: -0.36, type: "rose", cDeep: "#692238", cMid: "#c44d6a", cBright: "#f598ae", cCenter: "#471320", delay: 0.19, dur: 0.32 },
-      { x: -52, y: -20, z: 0.28, scale: 1.14, angle: -0.18, type: "lily", cDeep: "#6e1d4c", cMid: "#d44b91", cBright: "#ffa8d2", cCenter: "#541d2c", delay: 0.20, dur: 0.32 },
-      { x: 0, y: -26, z: 0.30, scale: 1.04, angle: 0.04, type: "rose", cDeep: "#631e34", cMid: "#bd4460", cBright: "#f08ea4", cCenter: "#42111c", delay: 0.21, dur: 0.32 },
-      { x: 54, y: -20, z: 0.26, scale: 1.12, angle: 0.20, type: "lily", cDeep: "#611324", cMid: "#c72c44", cBright: "#fa8295", cCenter: "#4a1916", delay: 0.22, dur: 0.32 },
-      { x: 104, y: -4, z: 0.22, scale: 1.02, angle: 0.35, type: "rose", cDeep: "#5e1c30", cMid: "#b53f5c", cBright: "#eb889f", cCenter: "#42111d", delay: 0.23, dur: 0.32 },
-
-      { x: -86, y: 34, z: 0.58, scale: 1.12, angle: -0.34, type: "lily", cDeep: "#661224", cMid: "#cf2d46", cBright: "#fc8799", cCenter: "#4d1a16", delay: 0.24, dur: 0.34 },
-      { x: -34, y: 24, z: 0.65, scale: 1.22, angle: -0.10, type: "lily", cDeep: "#731b4e", cMid: "#de5399", cBright: "#ffc2e0", cCenter: "#591e2e", delay: 0.25, dur: 0.34 },
-      { x: 18, y: 20, z: 0.62, scale: 1.02, angle: 0.08, type: "rose", cDeep: "#611c30", cMid: "#ba415e", cBright: "#ed8a9f", cCenter: "#3f101b", delay: 0.26, dur: 0.34 },
-      { x: 72, y: 30, z: 0.60, scale: 1.14, angle: 0.26, type: "lily", cDeep: "#701a4c", cMid: "#d94e94", cBright: "#ffb5da", cCenter: "#541c2b", delay: 0.27, dur: 0.34 },
-      { x: -50, y: 58, z: 0.72, scale: 0.98, angle: -0.22, type: "rose", cDeep: "#611c30", cMid: "#ba415e", cBright: "#ed8a9f", cCenter: "#3f101b", delay: 0.28, dur: 0.34 },
-      { x: 6, y: 54, z: 0.75, scale: 1.10, angle: 0.06, type: "lily", cDeep: "#701a4c", cMid: "#d94e94", cBright: "#ffb5da", cCenter: "#541c2b", delay: 0.29, dur: 0.34 },
-      { x: 52, y: 58, z: 0.70, scale: 0.96, angle: 0.22, type: "rose", cDeep: "#631e34", cMid: "#bd4460", cBright: "#f08ea4", cCenter: "#42111c", delay: 0.30, dur: 0.34 }
-    ];
-
-    function swayAt(y, time, weight = 1.0) {
-      const hFactor = Math.max(0, (HANDLE_Y - y) / 360);
-      return (Math.sin(time * 1.35 + y * 0.012) * 2.4 + Math.cos(time * 0.75) * 0.8) * hFactor * weight;
-    }
-
-    function drawMoonAndStars(time, alpha) {
       for (const st of stars) {
         const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * st.speed + st.phase));
         ctx.save();
-        ctx.globalAlpha = alpha * tw * 0.85;
-        ctx.fillStyle = st.warm ? "#f9e7c8" : "#c7d7f7";
+        ctx.globalAlpha = alpha * tw * 0.9;
+        ctx.fillStyle = st.warm ? "#fff0d2" : "#cfe0ff";
         ctx.beginPath();
         ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
-      const mx = 88;
-      const my = 84;
-      const r = 22;
+      const mx = 415;
+      const my = 105;
+      const r = 28;
       ctx.save();
       ctx.globalAlpha = alpha;
-      const halo = ctx.createRadialGradient(mx, my, r * 0.6, mx, my, r * 2.4);
-      halo.addColorStop(0, "rgba(255, 242, 205, 0.24)");
-      halo.addColorStop(1, "rgba(255, 242, 205, 0)");
+
+      const halo = ctx.createRadialGradient(mx, my, r * 0.5, mx, my, r * 3.2);
+      halo.addColorStop(0, "rgba(255, 244, 214, 0.28)");
+      halo.addColorStop(0.5, "rgba(180, 208, 255, 0.08)");
+      halo.addColorStop(1, "rgba(180, 208, 255, 0)");
       ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(mx, my, r * 2.4, 0, Math.PI * 2);
+      ctx.arc(mx, my, r * 3.2, 0, Math.PI * 2);
       ctx.fill();
 
-      const moonGrad = ctx.createRadialGradient(mx - 6, my - 6, 3, mx, my, r);
-      moonGrad.addColorStop(0, "#fff8e3");
-      moonGrad.addColorStop(0.75, "#f0dfba");
-      moonGrad.addColorStop(1, "#cfb98e");
+      const moonGrad = ctx.createRadialGradient(mx - 8, my - 8, 4, mx, my, r);
+      moonGrad.addColorStop(0, "#fff9e8");
+      moonGrad.addColorStop(0.75, "#efe0be");
+      moonGrad.addColorStop(1, "#cbb588");
       ctx.fillStyle = moonGrad;
       ctx.beginPath();
       ctx.arc(mx, my, r, 0, Math.PI * 2);
@@ -275,391 +187,23 @@
       ctx.restore();
     }
 
-    function drawRain(dt, alpha) {
-      ctx.save();
-      for (const drop of raindrops) {
-        drop.y += drop.speed * dt;
-        drop.x -= drop.speed * 0.16 * dt;
-        if (drop.y > H) {
-          drop.y = -drop.len;
-          drop.x = Math.random() * (W + 40);
-        }
-        ctx.strokeStyle = `rgba(190, 216, 255, ${drop.alpha * alpha})`;
-        ctx.lineWidth = 1.25;
-        ctx.beginPath();
-        ctx.moveTo(drop.x, drop.y);
-        ctx.lineTo(drop.x - drop.len * 0.2, drop.y + drop.len);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
+    function drawSeaAndWaves(time, alpha) {
+      const horizonY = H * 0.54;
 
-    function drawPinkBow(x, y, scale, rot, alpha) {
-      if (alpha <= 0) return;
+      const seaGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+      seaGrad.addColorStop(0, "#122647");
+      seaGrad.addColorStop(0.45, "#0b1933");
+      seaGrad.addColorStop(1, "#050b17");
+
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.translate(x, y);
-      ctx.rotate(rot);
-      ctx.scale(scale, scale);
+      ctx.fillStyle = seaGrad;
+      ctx.fillRect(0, horizonY, W, H - horizonY);
 
-      ctx.fillStyle = "#d9558b";
-      ctx.beginPath();
-      ctx.moveTo(-4, 6);
-      ctx.lineTo(-28, 56);
-      ctx.lineTo(-14, 52);
-      ctx.lineTo(-10, 64);
-      ctx.lineTo(0, 12);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.moveTo(4, 6);
-      ctx.lineTo(28, 56);
-      ctx.lineTo(14, 52);
-      ctx.lineTo(10, 64);
-      ctx.lineTo(0, 12);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = "#eb6ba2";
-      ctx.beginPath();
-      ctx.ellipse(-24, -4, 22, 13, -0.32, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.ellipse(24, -4, 22, 13, 0.32, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#ffa8cd";
-      ctx.beginPath();
-      ctx.arc(0, -2, 8, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
-    }
-
-    function drawBackWrapAndLeaves(masterT, time) {
-      const cosY = Math.cos(userYaw * 0.55);
-      const wrapP = easeOutCubic(Math.max(0, Math.min(1, masterT / 0.22)));
-      if (wrapP > 0) {
-        ctx.save();
-        ctx.globalAlpha = wrapP;
-        ctx.fillStyle = "#d96c9b";
-        ctx.beginPath();
-        ctx.moveTo(CENTER_X, 340);
-        ctx.lineTo(CENTER_X - 144 * cosY, 196);
-        ctx.lineTo(CENTER_X, 162);
-        ctx.lineTo(CENTER_X + 144 * cosY, 196);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-
-      const leafAngles = [-2.65, -2.35, -2.05, -1.7, -1.4, -1.1, -0.8, -0.5, -0.2, 0.2, 0.5, 2.6, 2.9];
-      for (let i = 0; i < leafAngles.length; i++) {
-        const ang = leafAngles[i];
-        const p = Math.max(0, Math.min(1, (masterT - (0.03 + i * 0.01)) / 0.26));
-        if (p <= 0) continue;
-        const eased = easeOutCubic(p);
-
-        ctx.save();
-        ctx.translate(CENTER_X, BOUQUET_Y);
-        ctx.rotate(ang + userYaw * 0.25 + swayAt(BOUQUET_Y, time, 0.4) * 0.01);
-        const dist = 112 * eased;
-        ctx.fillStyle = i % 2 === 0 ? "#38693b" : "#4d824d";
-        ctx.beginPath();
-        ctx.ellipse(dist, 0, 28 * eased, 12 * eased, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-
-    function drawFrontWrapAndBows(masterT) {
-      const cosY = Math.cos(userYaw * 0.55);
-      const wrapP = easeOutCubic(Math.max(0, Math.min(1, (masterT - 0.06) / 0.26)));
-      if (wrapP <= 0) return;
-
-      ctx.save();
-      ctx.globalAlpha = wrapP;
-
-      ctx.fillStyle = "#e072a1";
-      ctx.beginPath();
-      ctx.moveTo(CENTER_X - 122 * cosY, 284);
-      ctx.lineTo(CENTER_X + 20 * cosY, 356);
-      ctx.lineTo(CENTER_X + 26 * cosY, HANDLE_Y);
-      ctx.lineTo(CENTER_X - 26 * cosY, HANDLE_Y);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = "#f08ab5";
-      ctx.beginPath();
-      ctx.moveTo(CENTER_X + 122 * cosY, 284);
-      ctx.lineTo(CENTER_X - 20 * cosY, 356);
-      ctx.lineTo(CENTER_X - 26 * cosY, HANDLE_Y);
-      ctx.lineTo(CENTER_X + 26 * cosY, HANDLE_Y);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.restore();
-
-      const bowP = easeOutBack(Math.max(0, Math.min(1, (masterT - 0.12) / 0.30)));
-      if (bowP > 0) {
-        drawPinkBow(CENTER_X, 382, 1.15 * bowP, userYaw * 0.2, Math.min(1, bowP));
-        drawPinkBow(CENTER_X - 80 * cosY, 306, 0.56 * bowP, -0.35 + userYaw * 0.2, Math.min(1, bowP * 0.92));
-        drawPinkBow(CENTER_X + 80 * cosY, 306, 0.56 * bowP, 0.35 + userYaw * 0.2, Math.min(1, bowP * 0.92));
-      }
-    }
-
-    function drawRose(bloom, openRatio, time) {
-      const fx = CENTER_X + bloom.x * Math.cos(userYaw * 0.75) + swayAt(BOUQUET_Y + bloom.y, time, 1.0);
-      const fy = BOUQUET_Y + bloom.y + bloom.z * 8 * Math.sin(userYaw * 0.75);
-      const s = bloom.scale * lerp(0.35, 1.0, openRatio);
-
-      ctx.save();
-      ctx.translate(fx, fy);
-      ctx.rotate(bloom.angle + swayAt(fy, time, 1.0) * 0.012);
-      ctx.scale(s, s);
-
-      const layers = [
-        { r: 24, count: 6, fill: bloom.cDeep, offset: 0.45 },
-        { r: 17, count: 5, fill: bloom.cMid, offset: 0.25 },
-        { r: 10.5, count: 4, fill: bloom.cBright, offset: 0.1 }
-      ];
-
-      for (const layer of layers) {
-        for (let i = 0; i < layer.count; i++) {
-          const ang = (i / layer.count) * Math.PI * 2 + layer.offset;
-          ctx.save();
-          ctx.rotate(ang);
-          ctx.fillStyle = i % 2 === 0 ? layer.fill : bloom.cBright;
-          ctx.beginPath();
-          ctx.ellipse(0, -layer.r * 0.52, layer.r * 0.68, layer.r * 0.56, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-      }
-
-      ctx.fillStyle = bloom.cCenter;
-      ctx.beginPath();
-      ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
-    }
-
-    function drawLily(bloom, openRatio, time) {
-      const fx = CENTER_X + bloom.x * Math.cos(userYaw * 0.75) + swayAt(BOUQUET_Y + bloom.y, time, 1.0);
-      const fy = BOUQUET_Y + bloom.y + bloom.z * 8 * Math.sin(userYaw * 0.75);
-      const s = bloom.scale * lerp(0.35, 1.0, openRatio);
-      const spread = lerp(0.35, 1.0, openRatio);
-
-      ctx.save();
-      ctx.translate(fx, fy);
-      ctx.rotate(bloom.angle + swayAt(fy, time, 1.0) * 0.012);
-      ctx.scale(s, s);
-
-      for (let p = 0; p < 6; p++) {
-        const ang = (p / 6) * Math.PI * 2 - Math.PI / 2;
-        const pLen = p % 2 === 0 ? 44 : 38;
-        const pWid = (p % 2 === 0 ? 17 : 14) * spread;
-
-        ctx.save();
-        ctx.rotate(ang);
-        ctx.fillStyle = p % 2 === 0 ? bloom.cMid : bloom.cBright;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.bezierCurveTo(pLen * 0.35, -pWid, pLen * 0.82, -pWid * 0.72, pLen, 0);
-        ctx.bezierCurveTo(pLen * 0.82, pWid * 0.72, pLen * 0.35, pWid, 0, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-
-      for (let st = 0; st < 6; st++) {
-        const sAng = (st / 6) * Math.PI * 2 + 0.35;
-        const tipX = Math.cos(sAng) * 16 * openRatio;
-        const tipY = Math.sin(sAng) * 16 * openRatio;
-
-        ctx.strokeStyle = "#e3f0be";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(tipX, tipY);
-        ctx.stroke();
-
-        ctx.fillStyle = "#f7c348";
-        ctx.beginPath();
-        ctx.arc(tipX, tipY, 2.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.fillStyle = "#e8f8ff";
-      ctx.beginPath();
-      ctx.arc(16, -5, 2, 0, Math.PI * 2);
-      ctx.arc(-18, 7, 2, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
-    }
-
-    let startTime = null;
-    let lastNow = null;
-    let animId = null;
-
-    function render(now) {
-      if (startTime === null) startTime = now;
-      if (lastNow === null) lastNow = now;
-      const dt = Math.min(0.05, (now - lastNow) / 1000);
-      lastNow = now;
-      const elapsedSec = (now - startTime) / 1000;
-
-      ctx.fillStyle = "#070814";
-      ctx.fillRect(0, 0, W, H);
-
-      const envAlpha = Math.min(1, elapsedSec / 0.8);
-      drawMoonAndStars(elapsedSec, envAlpha);
-
-      ctx.save();
-      ctx.translate(W / 2, H / 2 + panY);
-      ctx.rotate(userRoll);
-      ctx.scale(zoom, zoom);
-      ctx.translate(-W / 2, -H / 2);
-
-      const masterT = Math.min(1, elapsedSec / 2.6);
-      drawBackWrapAndLeaves(masterT, elapsedSec);
-
-      const sorted = BLOOMS
-        .map((b, idx) => ({
-          b,
-          idx,
-          depth: b.z * Math.cos(userYaw) + (b.x / 100) * Math.sin(userYaw)
-        }))
-        .sort((a, b) => a.depth - b.depth);
-
-      for (const item of sorted) {
-        const { b } = item;
-        const p = Math.max(0, Math.min(1, (masterT - b.delay) / b.dur));
-        if (p <= 0) continue;
-        const openRatio = Math.min(1, easeOutBack(Math.min(1, p)));
-        if (b.type === "rose") {
-          drawRose(b, openRatio, elapsedSec);
-        } else {
-          drawLily(b, openRatio, elapsedSec);
-        }
-      }
-
-      drawFrontWrapAndBows(masterT);
-
-      ctx.restore();
-
-      drawRain(dt, envAlpha);
-
-      animId = requestAnimationFrame(render);
-    }
-
-    function startAnimation() {
-      if (animId) cancelAnimationFrame(animId);
-      startTime = null;
-      lastNow = null;
-      animId = requestAnimationFrame(render);
-    }
-
-    let dragging = false;
-    let lastX = 0;
-    let lastY = 0;
-    let pinchStartDist = null;
-    let pinchStartZoom = 1;
-
-    canvas.addEventListener("pointerdown", (e) => {
-      dragging = true;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      canvas.setPointerCapture(e.pointerId);
-    });
-
-    canvas.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
-      const rect = canvas.getBoundingClientRect();
-      const scaleFactor = W / rect.width;
-      const dx = (e.clientX - lastX) * scaleFactor;
-      const dy = (e.clientY - lastY) * scaleFactor;
-      lastX = e.clientX;
-      lastY = e.clientY;
-
-      userYaw = Math.max(-1.2, Math.min(1.2, userYaw + dx * 0.006));
-      panY = Math.max(-160, Math.min(160, panY + dy));
-    });
-
-    canvas.addEventListener("pointerup", (e) => {
-      dragging = false;
-      if (canvas.hasPointerCapture(e.pointerId)) {
-        canvas.releasePointerCapture(e.pointerId);
-      }
-    });
-
-    canvas.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      if (e.shiftKey) {
-        panY = Math.max(-160, Math.min(160, panY + e.deltaY * 0.35));
-      } else {
-        const factor = e.deltaY < 0 ? 1.13 : 0.88;
-        zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom * factor));
-      }
-    }, { passive: false });
-
-    canvas.addEventListener("touchstart", (e) => {
-      if (e.touches.length === 2) {
-        pinchStartDist = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-        pinchStartZoom = zoom;
-      }
-    }, { passive: true });
-
-    canvas.addEventListener("touchmove", (e) => {
-      if (e.touches.length === 2 && pinchStartDist) {
-        const dist = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-        zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pinchStartZoom * (dist / pinchStartDist)));
-      }
-    }, { passive: true });
-
-    canvas.addEventListener("touchend", () => {
-      pinchStartDist = null;
-    });
-
-    document.getElementById("rotLeftBtn").addEventListener("click", () => {
-      userYaw = Math.max(-1.2, userYaw - 0.18);
-      userRoll = Math.max(-0.35, userRoll - 0.06);
-    });
-    document.getElementById("rotRightBtn").addEventListener("click", () => {
-      userYaw = Math.min(1.2, userYaw + 0.18);
-      userRoll = Math.min(0.35, userRoll + 0.06);
-    });
-    document.getElementById("upBtn").addEventListener("click", () => {
-      panY = Math.max(-160, panY - 24);
-    });
-    document.getElementById("downBtn").addEventListener("click", () => {
-      panY = Math.min(160, panY + 24);
-    });
-    document.getElementById("zoomInBtn").addEventListener("click", () => {
-      zoom = Math.min(MAX_ZOOM, zoom * 1.22);
-    });
-    document.getElementById("zoomOutBtn").addEventListener("click", () => {
-      zoom = Math.max(MIN_ZOOM, zoom / 1.22);
-    });
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      panY = 0;
-      zoom = 1.0;
-      userYaw = 0;
-      userRoll = 0;
-    });
-    document.getElementById("replayBtn").addEventListener("click", startAnimation);
-
-    startAnimation();
-  </script>
-</body>
-</html>
+      const moonX = 415;
+      for (let row = 0; row < 38; row++) {
+        const t = row / 37;
+        const wy = horizonY + 8 + t * (H - horizonY - 12);
+        const halfW = 14 + t * 56 + Math.sin(time * 2.4 + row * 0.7) * 8;
+        const shimmerX = moonX + Math.sin(time * 1.8 + row * 0.6) * (6 + t * 14);
+        ctx.fillStyle =
