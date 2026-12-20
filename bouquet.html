@@ -49,7 +49,6 @@
       margin-top: 2px;
     }
 
-    /* Square night frame */
     .square-frame {
       position: relative;
       width: min(88vw, 520px);
@@ -134,12 +133,14 @@
     const canvas = document.getElementById("scene");
     const ctx = canvas.getContext("2d");
 
-    // High enough pixel resolution so zooming in reveals crisp stippled petals, stamens & dewdrops
     const W = 280;
     const H = 280;
     canvas.width = W;
     canvas.height = H;
     ctx.imageSmoothingEnabled = false;
+
+    const BASE_X = 140;
+    const BASE_Y = 256;
 
     function mulberry32(seed) {
       let a = seed >>> 0;
@@ -150,11 +151,6 @@
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
       };
-    }
-
-    function hexToRgb(hex) {
-      const n = parseInt(hex.replace("#", ""), 16);
-      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
     }
 
     function lerp(a, b, t) {
@@ -171,13 +167,11 @@
       return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
     }
 
-    // View camera state (vertical pan & zoom)
     let panY = 0;
     let zoom = 1.0;
     const MIN_ZOOM = 0.85;
-    const MAX_ZOOM = 3.2;
+    const MAX_ZOOM = 3.4;
 
-    // Stars & rain inside the square frame
     const stars = (() => {
       const rand = mulberry32(77341);
       const list = [];
@@ -209,177 +203,38 @@
       return list;
     })();
 
-    // Rich bouquet of pink/magenta lilies, crimson/red lilies, and dense surrounding roses
+    // Rich, solid-filled pink & red lilies and roses
     const BLOOMS = [
-      // Back-layer crimson & rose blooms
+      // Back row
       { x: 105, y: 112, scale: 1.05, angle: -0.22, type: "lily", petals: 6,
-        cDark: "#4a0915", cMid: "#b81d34", cLight: "#f56c7d", cVein: "#781020", cCenter: "#401814", delay: 0.22, dur: 0.36 },
+        cDark: "#4a0915", cMid: "#b81d34", cLight: "#eb596e", cVein: "#781020", cCenter: "#3d1412", delay: 0.22, dur: 0.36 },
       { x: 158, y: 118, scale: 1.00, angle: 0.28, type: "lily", petals: 6,
-        cDark: "#5c1638", cMid: "#c93b6b", cLight: "#ff99b8", cVein: "#851e45", cCenter: "#471924", delay: 0.24, dur: 0.36 },
+        cDark: "#5c1638", cMid: "#c93b6b", cLight: "#f27ca3", cVein: "#851e45", cCenter: "#421620", delay: 0.24, dur: 0.36 },
       { x: 132, y: 98, scale: 0.92, angle: 0.05, type: "rose", petals: 5,
-        cDark: "#521426", cMid: "#a8324c", cLight: "#e87c92", cVein: "#731b32", cCenter: "#3b101b", delay: 0.25, dur: 0.35 },
+        cDark: "#521426", cMid: "#a8324c", cLight: "#db657d", cVein: "#731b32", cCenter: "#380d18", delay: 0.25, dur: 0.35 },
 
-      // Mid-layer pink & red lilies + roses
+      // Mid row
       { x: 102, y: 152, scale: 1.22, angle: -0.34, type: "lily", petals: 6,
-        cDark: "#691948", cMid: "#dc4d96", cLight: "#ffc2e2", cVein: "#942262", cCenter: "#591e2e", delay: 0.28, dur: 0.38 },
+        cDark: "#691948", cMid: "#dc4d96", cLight: "#f797c8", cVein: "#942262", cCenter: "#4f1928", delay: 0.28, dur: 0.38 },
       { x: 168, y: 154, scale: 1.18, angle: 0.36, type: "lily", petals: 6,
-        cDark: "#570d1b", cMid: "#c9263c", cLight: "#ff7e8f", cVein: "#821424", cCenter: "#4a1b16", delay: 0.30, dur: 0.38 },
+        cDark: "#570d1b", cMid: "#c9263c", cLight: "#f5677a", cVein: "#821424", cCenter: "#421512", delay: 0.30, dur: 0.38 },
       { x: 136, y: 136, scale: 1.15, angle: 0.08, type: "lily", petals: 6,
-        cDark: "#6e1c4d", cMid: "#e3569e", cLight: "#ffd1e8", cVein: "#9c2568", cCenter: "#5c2032", delay: 0.29, dur: 0.38 },
+        cDark: "#6e1c4d", cMid: "#e3569e", cLight: "#faa7d1", cVein: "#9c2568", cCenter: "#521c2c", delay: 0.29, dur: 0.38 },
       { x: 118, y: 178, scale: 0.95, angle: -0.15, type: "rose", petals: 5,
-        cDark: "#591c2c", cMid: "#b5435c", cLight: "#f08fa2", cVein: "#7a263a", cCenter: "#3d121c", delay: 0.33, dur: 0.35 },
+        cDark: "#591c2c", cMid: "#b5435c", cLight: "#e3788e", cVein: "#7a263a", cCenter: "#380f18", delay: 0.33, dur: 0.35 },
       { x: 156, y: 182, scale: 0.96, angle: 0.20, type: "rose", petals: 5,
-        cDark: "#5c1322", cMid: "#bd2a42", cLight: "#f58296", cVein: "#80192c", cCenter: "#421019", delay: 0.34, dur: 0.35 },
+        cDark: "#5c1322", cMid: "#bd2a42", cLight: "#eb6e82", cVein: "#80192c", cCenter: "#3d0d16", delay: 0.34, dur: 0.35 },
 
-      // Hero front lilies with detailed petals, prominent stamens & dewdrops
+      // Front hero blooms
       { x: 138, y: 168, scale: 1.32, angle: -0.06, type: "lily", petals: 6,
-        cDark: "#6e1748", cMid: "#e8549f", cLight: "#fff0f7", cVein: "#9c2164", cCenter: "#5c1f2e", delay: 0.35, dur: 0.40 },
+        cDark: "#6e1748", cMid: "#e8549f", cLight: "#ffa8d4", cVein: "#9c2164", cCenter: "#521928", delay: 0.35, dur: 0.40 },
       { x: 114, y: 198, scale: 1.14, angle: -0.28, type: "lily", petals: 6,
-        cDark: "#5c0c1a", cMid: "#cf253b", cLight: "#ff8c9b", cVein: "#871222", cCenter: "#4a1914", delay: 0.38, dur: 0.38 },
+        cDark: "#5c0c1a", cMid: "#cf253b", cLight: "#f76d7f", cVein: "#871222", cCenter: "#421411", delay: 0.38, dur: 0.38 },
       { x: 168, y: 196, scale: 1.12, angle: 0.28, type: "lily", petals: 6,
-        cDark: "#6b1847", cMid: "#de4e97", cLight: "#ffbae0", cVein: "#962162", cCenter: "#571d2c", delay: 0.39, dur: 0.38 },
+        cDark: "#6b1847", cMid: "#de4e97", cLight: "#f799c8", cVein: "#962162", cCenter: "#4f1927", delay: 0.39, dur: 0.38 },
       { x: 140, y: 206, scale: 1.02, angle: 0.04, type: "rose", petals: 5,
-        cDark: "#541828", cMid: "#b03b54", cLight: "#eb869b", cVein: "#752236", cCenter: "#3b111a", delay: 0.41, dur: 0.36 }
+        cDark: "#541828", cMid: "#b03b54", cLight: "#e07087", cVein: "#752236", cCenter: "#360e17", delay: 0.41, dur: 0.36 }
     ];
-
-    const BASE_X = 140;
-    const BASE_Y = 256;
-
-    // Build detailed stippled pixel arrays for each bloom (petals, veins, speckles, stamens & dewdrops)
-    function buildBloomPixels(bloom, idx) {
-      const rand = mulberry32(3000 + idx * 977);
-      const cDark = hexToRgb(bloom.cDark);
-      const cMid = hexToRgb(bloom.cMid);
-      const cLight = hexToRgb(bloom.cLight);
-      const cVein = hexToRgb(bloom.cVein);
-      const cCenter = hexToRgb(bloom.cCenter);
-
-      const pixels = [];
-      const petalCount = bloom.petals;
-
-      for (let p = 0; p < petalCount; p++) {
-        const baseAngle = (p / petalCount) * Math.PI * 2 - Math.PI / 2;
-        const isLily = bloom.type === "lily";
-        const length = (isLily ? (p % 2 === 0 ? 25 : 21.5) : 17.5) * bloom.scale;
-        const width = (isLily ? (p % 2 === 0 ? 11.2 : 9.4) : 9.8) * bloom.scale;
-        const dotCount = Math.floor((isLily ? 165 : 135) * bloom.scale);
-
-        for (let i = 0; i < dotCount; i++) {
-          const u = Math.pow(rand(), 0.74);
-          const profile = isLily
-            ? Math.sin(Math.pow(u, 0.68) * Math.PI)
-            : Math.sin(u * Math.PI) * (0.75 + 0.25 * Math.cos(u * Math.PI * 0.5));
-          const v = (rand() * 2 - 1) * profile * width;
-          const curve = Math.sin(u * Math.PI) * (isLily ? 2.6 : 1.6) * bloom.scale;
-
-          const localX = u * length;
-          const localY = v + curve * 0.35;
-          const cosA = Math.cos(baseAngle);
-          const sinA = Math.sin(baseAngle);
-          const rx = localX * cosA - localY * sinA;
-          const ry = localX * sinA + localY * cosA;
-
-          const edge = Math.abs(v) / Math.max(1, profile * width);
-          let rgb = cMid;
-
-          if (u < 0.16) {
-            rgb = edge > 0.5 ? cDark : cCenter;
-          } else if (edge > 0.72 || u > 0.94) {
-            rgb = rand() < 0.7 ? cDark : cMid;
-          } else if (isLily && Math.abs(v) < 1.3 * bloom.scale && u > 0.22 && u < 0.85 && rand() < 0.55) {
-            // Crisp mid-petal rib/vein detail visible when zoomed in
-            rgb = rand() < 0.5 ? cVein : cLight;
-          } else if (u > 0.34 && edge < 0.48) {
-            rgb = rand() < 0.68 ? cLight : cMid;
-          } else {
-            rgb = rand() < 0.52 ? cMid : cLight;
-          }
-
-          // Lily throat speckles
-          if (isLily && u > 0.15 && u < 0.55 && edge < 0.45 && rand() < 0.11) {
-            rgb = cCenter;
-          }
-
-          pixels.push({
-            dx: rx,
-            dy: ry,
-            u,
-            r: rgb[0],
-            g: rgb[1],
-            b: rgb[2],
-            kind: "petal",
-            order: u * 0.82 + rand() * 0.18
-          });
-        }
-      }
-
-      // Prominent stamens & golden/amber anthers in the center (very clear on zoom)
-      const stamenCount = bloom.type === "lily" ? 18 : 10;
-      for (let s = 0; s < stamenCount; s++) {
-        const ang = (s / stamenCount) * Math.PI * 2 + rand() * 0.25;
-        const dist = (1.5 + rand() * 5.8) * bloom.scale;
-        const isAnther = rand() < 0.65;
-        const rgb = isAnther ? [246, 196, 72] : [224, 240, 190];
-        pixels.push({
-          dx: Math.cos(ang) * dist,
-          dy: Math.sin(ang) * dist,
-          u: 0.25,
-          r: rgb[0],
-          g: rgb[1],
-          b: rgb[2],
-          kind: "stamen",
-          order: 0.72 + rand() * 0.28
-        });
-      }
-
-      // Sparkly dewdrops on petals
-      for (let d = 0; d < 7; d++) {
-        const ang = rand() * Math.PI * 2;
-        const dist = (5 + rand() * 14) * bloom.scale;
-        pixels.push({
-          dx: Math.cos(ang) * dist,
-          dy: Math.sin(ang) * dist,
-          u: 0.5,
-          r: 225,
-          g: 245,
-          b: 255,
-          kind: "dew",
-          order: 0.85 + rand() * 0.15
-        });
-      }
-
-      pixels.sort((a, b) => a.order - b.order);
-      return pixels;
-    }
-
-    const bloomPixels = BLOOMS.map((b, i) => buildBloomPixels(b, i));
-
-    // Dense stems, leaves & pink wrapping accent at the base
-    const foliageSpecs = (() => {
-      const rand = mulberry32(88213);
-      const list = [];
-      for (let i = 0; i < 16; i++) {
-        const tNorm = i / 15;
-        const tx = lerp(84, 196, tNorm);
-        const ty = lerp(192, 132, Math.sin(tNorm * Math.PI));
-        const cx = lerp(102, 178, tNorm);
-        const cy = lerp(234, 196, Math.sin(tNorm * Math.PI));
-        const dots = [];
-        for (let k = 0; k < 55; k++) {
-          const u = k / 54;
-          const env = Math.sin(u * Math.PI);
-          const side = (rand() * 2 - 1) * env * 4.5;
-          const px = lerp(BASE_X + (tNorm - 0.5) * 18, tx, u) + side * 0.4;
-          const py = lerp(BASE_Y, ty, u) + Math.abs(side) * 0.2;
-          let col = "#3f6e40";
-          if (Math.abs(side) < 0.9) col = "#74a668";
-          else if (side > 1.5) col = "#1e3822";
-          dots.push({ x: px, y: py, u, col });
-        }
-        list.push({ tx, ty, cx, cy, dots, delay: 0.05 + (i % 6) * 0.025 });
-      }
-      return list;
-    })();
 
     function quadPoint(p0, p1, p2, t) {
       const mt = 1 - t;
@@ -391,7 +246,7 @@
 
     function swayAt(y, time, weight = 1.0) {
       const hFactor = Math.max(0, (BASE_Y - y) / 190);
-      return (Math.sin(time * 1.4 + y * 0.015) * 1.6 + Math.cos(time * 0.8) * 0.6) * hFactor * weight;
+      return (Math.sin(time * 1.4 + y * 0.015) * 1.5 + Math.cos(time * 0.8) * 0.5) * hFactor * weight;
     }
 
     function drawPixel(x, y, color, alpha = 1) {
@@ -416,7 +271,6 @@
         drawPixel(st.x, st.y, st.warm ? "#f9e7c8" : "#c4d4f5", alpha * tw * 0.8);
       }
 
-      // Pixel moon in upper-left of the square frame
       const mx = 46;
       const my = 44;
       const r = 11;
@@ -452,49 +306,76 @@
       ctx.restore();
     }
 
+    // Solid-filled green foliage and stems
     function drawFoliageAndStems(masterT, time) {
-      for (const sp of foliageSpecs) {
-        const p = Math.max(0, Math.min(1, (masterT - sp.delay) / 0.38));
+      const stemCount = 14;
+      for (let i = 0; i < stemCount; i++) {
+        const uNorm = i / (stemCount - 1);
+        const tx = lerp(82, 198, uNorm);
+        const ty = lerp(194, 134, Math.sin(uNorm * Math.PI));
+        const cx = lerp(102, 178, uNorm);
+        const cy = lerp(234, 196, Math.sin(uNorm * Math.PI));
+        const startX = BASE_X + (uNorm - 0.5) * 20;
+
+        const p = Math.max(0, Math.min(1, (masterT - (0.04 + (i % 5) * 0.025)) / 0.36));
         if (p <= 0) continue;
         const eased = easeOutCubic(p);
 
-        const steps = 36;
+        const steps = 42;
         const maxStep = Math.floor(steps * eased);
-        for (let i = 0; i <= maxStep; i++) {
-          const t = i / steps;
-          const pt = quadPoint({ x: BASE_X, y: BASE_Y }, { x: sp.cx, y: sp.cy }, { x: sp.tx, y: sp.ty }, t);
+        for (let s = 0; s <= maxStep; s++) {
+          const t = s / steps;
+          const pt = quadPoint({ x: startX, y: BASE_Y }, { x: cx, y: cy }, { x: tx, y: ty }, t);
           const sx = pt.x + swayAt(pt.y, time, 0.8) * t;
-          drawPixel(sx, pt.y, "#234227");
-          drawPixel(sx + 1, pt.y, "#427042");
+          drawPixel(sx - 1, pt.y, "#1a301d");
+          drawPixel(sx, pt.y, "#366137");
+          drawPixel(sx + 1, pt.y, "#5c8f56");
         }
 
-        const dotCount = Math.floor(sp.dots.length * eased);
-        for (let i = 0; i < dotCount; i++) {
-          const d = sp.dots[i];
-          const sway = swayAt(d.y, time, 0.85) * d.u;
-          drawPixel(d.x + sway, d.y, d.col);
+        // Solid leaf blade along each stem
+        if (eased > 0.25) {
+          const leafP = Math.min(1, (eased - 0.25) / 0.75);
+          const dir = i % 2 === 0 ? -1 : 1;
+          const baseLeaf = quadPoint({ x: startX, y: BASE_Y }, { x: cx, y: cy }, { x: tx, y: ty }, 0.55);
+          const maxLen = 14 * leafP;
+          for (let l = 0; l <= maxLen; l++) {
+            const lt = l / 14;
+            const halfW = Math.max(0.5, Math.sin(lt * Math.PI) * 3.2);
+            const lx = baseLeaf.x + dir * l + swayAt(baseLeaf.y, time, 0.8) * 0.55;
+            const ly = baseLeaf.y - l * 0.42;
+            for (let w = -Math.ceil(halfW); w <= Math.ceil(halfW); w++) {
+              const col = w < 0 ? "#284a2b" : (w === 0 ? "#689c60" : "#3e6e3e");
+              drawPixel(lx, ly + w, col);
+            }
+          }
         }
       }
 
-      // Soft pink bouquet wrap hint near lower base
-      const wrapP = easeOutCubic(Math.max(0, Math.min(1, (masterT - 0.12) / 0.35)));
+      // Solid pink bouquet wrap band
+      const wrapP = easeOutCubic(Math.max(0, Math.min(1, (masterT - 0.12) / 0.32)));
       if (wrapP > 0) {
-        const wrapDots = Math.floor(140 * wrapP);
-        const rand = mulberry32(99123);
-        for (let i = 0; i < wrapDots; i++) {
-          const u = rand();
-          const wx = lerp(96, 184, u) + (rand() - 0.5) * 4;
-          const wy = lerp(258, 224, Math.sin(u * Math.PI)) + (rand() - 0.5) * 6;
-          drawPixel(wx, wy, rand() < 0.5 ? "#c96a92" : "#eba0be", 0.75);
+        const cols = 44;
+        const activeCols = Math.floor(cols * wrapP);
+        for (let c = 0; c <= activeCols; c++) {
+          const u = c / cols;
+          const wx = lerp(98, 182, u);
+          const topY = lerp(252, 224, Math.sin(u * Math.PI));
+          const botY = 262;
+          for (let y = Math.round(topY); y <= botY; y++) {
+            const isRim = y === Math.round(topY) || y === botY;
+            const col = isRim ? "#f5a9c8" : (u < 0.5 ? "#c4628b" : "#d97ca3");
+            drawPixel(wx, y, col);
+          }
         }
       }
     }
 
-    function drawBloom(bloom, pixels, progress, time) {
+    // Solid-filled petals + crisp stamens and dewdrops on zoom
+    function drawBloom(bloom, progress, time) {
       if (progress <= 0) return;
 
       const stemP = Math.min(1, progress / 0.42);
-      const steps = 34;
+      const steps = 36;
       const maxStep = Math.floor(steps * stemP);
       const ctrl = { x: lerp(BASE_X, bloom.x, 0.5), y: lerp(BASE_Y, bloom.y, 0.55) + 12 };
       const end = { x: bloom.x, y: bloom.y };
@@ -503,31 +384,105 @@
         const t = i / steps;
         const pt = quadPoint({ x: BASE_X, y: BASE_Y }, ctrl, end, t);
         const sx = pt.x + swayAt(pt.y, time, 0.9) * t;
-        drawPixel(sx, pt.y, "#274a2b");
+        drawPixel(sx, pt.y, "#234227");
+        drawPixel(sx + 1, pt.y, "#3d6b3e");
       }
 
       const bloomP = Math.max(0, (progress - 0.28) / 0.72);
       if (bloomP <= 0) return;
 
       const openRatio = Math.min(1, easeOutBack(Math.min(1, bloomP)));
-      const stippleRatio = Math.min(1, easeOutCubic(Math.min(1, bloomP * 1.15)));
-
       const fx = bloom.x + swayAt(bloom.y, time, 1.0);
       const fy = bloom.y;
       const rot = swayAt(fy, time, 1.0) * 0.02 + bloom.angle;
       const cosR = Math.cos(rot);
       const sinR = Math.sin(rot);
 
-      const spread = lerp(0.3, 1.0, openRatio);
-      const count = Math.floor(pixels.length * stippleRatio);
+      const spread = lerp(0.32, 1.0, openRatio);
+      const lenScale = lerp(0.55, 1.0, openRatio);
+      const isLily = bloom.type === "lily";
+      const petalCount = bloom.petals;
 
-      for (let i = 0; i < count; i++) {
-        const px = pixels[i];
-        const lx = px.dx * lerp(0.5, 1.0, openRatio);
-        const ly = px.dy * spread;
-        const rx = lx * cosR - ly * sinR;
-        const ry = lx * sinR + ly * cosR;
-        drawPixel(fx + rx, fy + ry, `rgb(${px.r},${px.g},${px.b})`);
+      // Draw each petal as a solid filled shape so there are no gaps or light stippled holes
+      for (let p = 0; p < petalCount; p++) {
+        const baseAngle = (p / petalCount) * Math.PI * 2 - Math.PI / 2;
+        const pLen = (isLily ? (p % 2 === 0 ? 24 : 20.5) : 17) * bloom.scale * lenScale;
+        const pWidth = (isLily ? (p % 2 === 0 ? 10.5 : 8.8) : 9.2) * bloom.scale * spread;
+
+        const maxL = Math.ceil(pLen);
+        for (let l = 0; l <= maxL; l++) {
+          const u = l / Math.max(1, pLen);
+          const profile = isLily
+            ? Math.sin(Math.pow(u, 0.68) * Math.PI)
+            : Math.sin(u * Math.PI) * (0.78 + 0.22 * Math.cos(u * Math.PI * 0.5));
+          const halfW = profile * pWidth;
+          const maxW = Math.ceil(halfW);
+
+          for (let w = -maxW; w <= maxW; w++) {
+            const vNorm = Math.abs(w) / Math.max(0.5, halfW);
+            if (vNorm > 1.02) continue;
+
+            let col = bloom.cMid;
+            if (u < 0.16) {
+              col = bloom.cCenter;
+            } else if (vNorm > 0.76 || u > 0.95) {
+              col = bloom.cDark;
+            } else if (isLily && Math.abs(w) <= 1.1 * bloom.scale && u > 0.22 && u < 0.86) {
+              col = bloom.cVein;
+            } else if (u > 0.35 && vNorm < 0.45) {
+              col = bloom.cLight;
+            }
+
+            const lx = l;
+            const ly = w;
+            const rx = lx * cosR - ly * sinR;
+            const ry = lx * sinR + ly * cosR;
+
+            const pAng = Math.atan2(ry, rx);
+            const pDist = Math.hypot(rx, ry);
+            const rotatedAng = pAng + rot;
+            const finalX = fx + Math.cos(rotatedAng) * pDist;
+            const finalY = fy + Math.sin(rotatedAng) * pDist;
+
+            drawPixel(finalX, finalY, col);
+          }
+        }
+      }
+
+      // Center core, filaments & golden anthers (crisp when zoomed in)
+      const coreR = Math.max(2, 3.6 * bloom.scale * openRatio);
+      for (let dy = -Math.ceil(coreR); dy <= Math.ceil(coreR); dy++) {
+        for (let dx = -Math.ceil(coreR); dx <= Math.ceil(coreR); dx++) {
+          if (dx * dx + dy * dy <= coreR * coreR) {
+            drawPixel(fx + dx, fy + dy, bloom.cCenter);
+          }
+        }
+      }
+
+      const stamenCount = isLily ? 12 : 7;
+      for (let s = 0; s < stamenCount; s++) {
+        const ang = (s / stamenCount) * Math.PI * 2 + rot * 0.5;
+        const reach = (isLily ? 7.5 : 4.5) * bloom.scale * openRatio;
+        for (let step = 1; step <= Math.ceil(reach); step++) {
+          const sx = fx + Math.cos(ang) * step;
+          const sy = fy + Math.sin(ang) * step;
+          drawPixel(sx, sy, step === Math.ceil(reach) ? "#f7c24c" : "#d9ebad");
+        }
+      }
+
+      // Crisp dewdrops on petals
+      const dewOffsets = [
+        { dx: 7 * bloom.scale, dy: -6 * bloom.scale },
+        { dx: -8 * bloom.scale, dy: 5 * bloom.scale },
+        { dx: 5 * bloom.scale, dy: 8 * bloom.scale }
+      ];
+      for (const dw of dewOffsets) {
+        const dAng = Math.atan2(dw.dy, dw.dx) + rot;
+        const dDist = Math.hypot(dw.dx, dw.dy) * openRatio;
+        const px = fx + Math.cos(dAng) * dDist;
+        const py = fy + Math.sin(dAng) * dDist;
+        drawPixel(px, py, "#e6f6ff");
+        drawPixel(px + 1, py, "#9fd3f5");
       }
     }
 
@@ -544,7 +499,6 @@
 
       ctx.clearRect(0, 0, W, H);
 
-      // Night sky gradient inside square frame
       const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
       skyGrad.addColorStop(0, "#070914");
       skyGrad.addColorStop(0.55, "#0d0c1c");
@@ -555,116 +509,10 @@
       const envAlpha = Math.min(1, elapsedSec / 1.0);
       drawMoonAndStars(elapsedSec, envAlpha);
 
-      // Apply user panY & zoom around center for bouquet + foliage
       ctx.save();
       ctx.translate(W / 2, H / 2 + panY);
       ctx.scale(zoom, zoom);
       ctx.translate(-W / 2, -H / 2);
 
       const masterT = Math.min(1, elapsedSec / 3.8);
-      drawFoliageAndStems(masterT, elapsedSec);
-
-      for (let i = 0; i < BLOOMS.length; i++) {
-        const b = BLOOMS[i];
-        const p = Math.max(0, Math.min(1, (masterT - b.delay) / b.dur));
-        drawBloom(b, bloomPixels[i], p, elapsedSec);
-      }
-
-      ctx.restore();
-
-      // Rain falls over the square night scene
-      drawRain(dt, envAlpha);
-
-      animId = requestAnimationFrame(render);
-    }
-
-    function startAnimation() {
-      if (animId) cancelAnimationFrame(animId);
-      startTime = null;
-      lastNow = null;
-      animId = requestAnimationFrame(render);
-    }
-
-    // Drag to pan up/down & pinch/wheel to zoom
-    let dragging = false;
-    let lastY = 0;
-    let pinchStartDist = null;
-    let pinchStartZoom = 1;
-
-    canvas.addEventListener("pointerdown", (e) => {
-      dragging = true;
-      lastY = e.clientY;
-      canvas.setPointerCapture(e.pointerId);
-    });
-
-    canvas.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
-      const scaleFactor = H / canvas.getBoundingClientRect().height;
-      const dy = (e.clientY - lastY) * scaleFactor;
-      lastY = e.clientY;
-      panY = Math.max(-110, Math.min(110, panY + dy));
-    });
-
-    canvas.addEventListener("pointerup", (e) => {
-      dragging = false;
-      if (canvas.hasPointerCapture(e.pointerId)) {
-        canvas.releasePointerCapture(e.pointerId);
-      }
-    });
-
-    canvas.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      if (e.shiftKey || Math.abs(e.deltaY) < 12) {
-        panY = Math.max(-110, Math.min(110, panY + e.deltaY * 0.25));
-      } else {
-        const factor = e.deltaY < 0 ? 1.12 : 0.89;
-        zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom * factor));
-      }
-    }, { passive: false });
-
-    canvas.addEventListener("touchstart", (e) => {
-      if (e.touches.length === 2) {
-        pinchStartDist = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-        pinchStartZoom = zoom;
-      }
-    }, { passive: true });
-
-    canvas.addEventListener("touchmove", (e) => {
-      if (e.touches.length === 2 && pinchStartDist) {
-        const dist = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-        zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pinchStartZoom * (dist / pinchStartDist)));
-      }
-    }, { passive: true });
-
-    canvas.addEventListener("touchend", () => {
-      pinchStartDist = null;
-    });
-
-    document.getElementById("upBtn").addEventListener("click", () => {
-      panY = Math.max(-110, panY - 14);
-    });
-    document.getElementById("downBtn").addEventListener("click", () => {
-      panY = Math.min(110, panY + 14);
-    });
-    document.getElementById("zoomInBtn").addEventListener("click", () => {
-      zoom = Math.min(MAX_ZOOM, zoom * 1.2);
-    });
-    document.getElementById("zoomOutBtn").addEventListener("click", () => {
-      zoom = Math.max(MIN_ZOOM, zoom / 1.2);
-    });
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      panY = 0;
-      zoom = 1.0;
-    });
-    document.getElementById("replayBtn").addEventListener("click", startAnimation);
-
-    startAnimation();
-  </script>
-</body>
-</html>
+      drawFoliage
