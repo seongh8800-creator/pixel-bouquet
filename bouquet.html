@@ -121,12 +121,12 @@
   </div>
 
   <div class="controls">
-    <button class="btn" id="upBtn" type="button" title="Move bouquet up">↑ Up</button>
-    <button class="btn" id="downBtn" type="button" title="Move bouquet down">↓ Down</button>
-    <button class="btn" id="zoomInBtn" type="button" title="Zoom in">Zoom +</button>
-    <button class="btn" id="zoomOutBtn" type="button" title="Zoom out">Zoom −</button>
-    <button class="btn" id="resetBtn" type="button" title="Reset pan and zoom">Reset</button>
-    <button class="btn" id="replayBtn" type="button" title="Replay animation">Replay ↻</button>
+    <button class="btn" id="upBtn" type="button">↑ Up</button>
+    <button class="btn" id="downBtn" type="button">↓ Down</button>
+    <button class="btn" id="zoomInBtn" type="button">Zoom +</button>
+    <button class="btn" id="zoomOutBtn" type="button">Zoom −</button>
+    <button class="btn" id="resetBtn" type="button">Reset</button>
+    <button class="btn" id="replayBtn" type="button">Replay ↻</button>
   </div>
 
   <script>
@@ -203,9 +203,7 @@
       return list;
     })();
 
-    // Rich, solid-filled pink & red lilies and roses
     const BLOOMS = [
-      // Back row
       { x: 105, y: 112, scale: 1.05, angle: -0.22, type: "lily", petals: 6,
         cDark: "#4a0915", cMid: "#b81d34", cLight: "#eb596e", cVein: "#781020", cCenter: "#3d1412", delay: 0.22, dur: 0.36 },
       { x: 158, y: 118, scale: 1.00, angle: 0.28, type: "lily", petals: 6,
@@ -213,7 +211,6 @@
       { x: 132, y: 98, scale: 0.92, angle: 0.05, type: "rose", petals: 5,
         cDark: "#521426", cMid: "#a8324c", cLight: "#db657d", cVein: "#731b32", cCenter: "#380d18", delay: 0.25, dur: 0.35 },
 
-      // Mid row
       { x: 102, y: 152, scale: 1.22, angle: -0.34, type: "lily", petals: 6,
         cDark: "#691948", cMid: "#dc4d96", cLight: "#f797c8", cVein: "#942262", cCenter: "#4f1928", delay: 0.28, dur: 0.38 },
       { x: 168, y: 154, scale: 1.18, angle: 0.36, type: "lily", petals: 6,
@@ -225,7 +222,6 @@
       { x: 156, y: 182, scale: 0.96, angle: 0.20, type: "rose", petals: 5,
         cDark: "#5c1322", cMid: "#bd2a42", cLight: "#eb6e82", cVein: "#80192c", cCenter: "#3d0d16", delay: 0.34, dur: 0.35 },
 
-      // Front hero blooms
       { x: 138, y: 168, scale: 1.32, angle: -0.06, type: "lily", petals: 6,
         cDark: "#6e1748", cMid: "#e8549f", cLight: "#ffa8d4", cVein: "#9c2164", cCenter: "#521928", delay: 0.35, dur: 0.40 },
       { x: 114, y: 198, scale: 1.14, angle: -0.28, type: "lily", petals: 6,
@@ -306,7 +302,6 @@
       ctx.restore();
     }
 
-    // Solid-filled green foliage and stems
     function drawFoliageAndStems(masterT, time) {
       const stemCount = 14;
       for (let i = 0; i < stemCount; i++) {
@@ -332,7 +327,6 @@
           drawPixel(sx + 1, pt.y, "#5c8f56");
         }
 
-        // Solid leaf blade along each stem
         if (eased > 0.25) {
           const leafP = Math.min(1, (eased - 0.25) / 0.75);
           const dir = i % 2 === 0 ? -1 : 1;
@@ -351,7 +345,6 @@
         }
       }
 
-      // Solid pink bouquet wrap band
       const wrapP = easeOutCubic(Math.max(0, Math.min(1, (masterT - 0.12) / 0.32)));
       if (wrapP > 0) {
         const cols = 44;
@@ -370,7 +363,6 @@
       }
     }
 
-    // Solid-filled petals + crisp stamens and dewdrops on zoom
     function drawBloom(bloom, progress, time) {
       if (progress <= 0) return;
 
@@ -395,17 +387,17 @@
       const fx = bloom.x + swayAt(bloom.y, time, 1.0);
       const fy = bloom.y;
       const rot = swayAt(fy, time, 1.0) * 0.02 + bloom.angle;
-      const cosR = Math.cos(rot);
-      const sinR = Math.sin(rot);
 
       const spread = lerp(0.32, 1.0, openRatio);
       const lenScale = lerp(0.55, 1.0, openRatio);
       const isLily = bloom.type === "lily";
       const petalCount = bloom.petals;
 
-      // Draw each petal as a solid filled shape so there are no gaps or light stippled holes
       for (let p = 0; p < petalCount; p++) {
-        const baseAngle = (p / petalCount) * Math.PI * 2 - Math.PI / 2;
+        const petalAngle = (p / petalCount) * Math.PI * 2 - Math.PI / 2 + rot;
+        const cosA = Math.cos(petalAngle);
+        const sinA = Math.sin(petalAngle);
+
         const pLen = (isLily ? (p % 2 === 0 ? 24 : 20.5) : 17) * bloom.scale * lenScale;
         const pWidth = (isLily ? (p % 2 === 0 ? 10.5 : 8.8) : 9.2) * bloom.scale * spread;
 
@@ -433,23 +425,13 @@
               col = bloom.cLight;
             }
 
-            const lx = l;
-            const ly = w;
-            const rx = lx * cosR - ly * sinR;
-            const ry = lx * sinR + ly * cosR;
-
-            const pAng = Math.atan2(ry, rx);
-            const pDist = Math.hypot(rx, ry);
-            const rotatedAng = pAng + rot;
-            const finalX = fx + Math.cos(rotatedAng) * pDist;
-            const finalY = fy + Math.sin(rotatedAng) * pDist;
-
+            const finalX = fx + l * cosA - w * sinA;
+            const finalY = fy + l * sinA + w * cosA;
             drawPixel(finalX, finalY, col);
           }
         }
       }
 
-      // Center core, filaments & golden anthers (crisp when zoomed in)
       const coreR = Math.max(2, 3.6 * bloom.scale * openRatio);
       for (let dy = -Math.ceil(coreR); dy <= Math.ceil(coreR); dy++) {
         for (let dx = -Math.ceil(coreR); dx <= Math.ceil(coreR); dx++) {
@@ -470,7 +452,6 @@
         }
       }
 
-      // Crisp dewdrops on petals
       const dewOffsets = [
         { dx: 7 * bloom.scale, dy: -6 * bloom.scale },
         { dx: -8 * bloom.scale, dy: 5 * bloom.scale },
@@ -515,4 +496,107 @@
       ctx.translate(-W / 2, -H / 2);
 
       const masterT = Math.min(1, elapsedSec / 3.8);
-      drawFoliage
+      drawFoliageAndStems(masterT, elapsedSec);
+
+      for (let i = 0; i < BLOOMS.length; i++) {
+        const b = BLOOMS[i];
+        const p = Math.max(0, Math.min(1, (masterT - b.delay) / b.dur));
+        drawBloom(b, p, elapsedSec);
+      }
+
+      ctx.restore();
+
+      drawRain(dt, envAlpha);
+
+      animId = requestAnimationFrame(render);
+    }
+
+    function startAnimation() {
+      if (animId) cancelAnimationFrame(animId);
+      startTime = null;
+      lastNow = null;
+      animId = requestAnimationFrame(render);
+    }
+
+    let dragging = false;
+    let lastY = 0;
+    let pinchStartDist = null;
+    let pinchStartZoom = 1;
+
+    canvas.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const scaleFactor = H / canvas.getBoundingClientRect().height;
+      const dy = (e.clientY - lastY) * scaleFactor;
+      lastY = e.clientY;
+      panY = Math.max(-110, Math.min(110, panY + dy));
+    });
+
+    canvas.addEventListener("pointerup", (e) => {
+      dragging = false;
+      if (canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+    });
+
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      if (e.shiftKey || Math.abs(e.deltaY) < 12) {
+        panY = Math.max(-110, Math.min(110, panY + e.deltaY * 0.25));
+      } else {
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom * factor));
+      }
+    }, { passive: false });
+
+    canvas.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        pinchStartDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        pinchStartZoom = zoom;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 2 && pinchStartDist) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pinchStartZoom * (dist / pinchStartDist)));
+      }
+    }, { passive: true });
+
+    canvas.addEventListener("touchend", () => {
+      pinchStartDist = null;
+    });
+
+    document.getElementById("upBtn").addEventListener("click", () => {
+      panY = Math.max(-110, panY - 14);
+    });
+    document.getElementById("downBtn").addEventListener("click", () => {
+      panY = Math.min(110, panY + 14);
+    });
+    document.getElementById("zoomInBtn").addEventListener("click", () => {
+      zoom = Math.min(MAX_ZOOM, zoom * 1.2);
+    });
+    document.getElementById("zoomOutBtn").addEventListener("click", () => {
+      zoom = Math.max(MIN_ZOOM, zoom / 1.2);
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      panY = 0;
+      zoom = 1.0;
+    });
+    document.getElementById("replayBtn").addEventListener("click", startAnimation);
+
+    startAnimation();
+  </script>
+</body>
+</html>
