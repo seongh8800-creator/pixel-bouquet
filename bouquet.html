@@ -1,15 +1,343 @@
-      *    .        .       *        .      *
-   .       *     .     *        .       .
-        .    .   .---.   .    .     *     .
-     *      .   /  _  \    .     *   .
-        .      |  ( )  |  .    .       .
-     .    *     \  -  /      *    .
-        .     .  `---'   .      .     *
-   *       .     /  |  \    .       .
-        .       /___|___\      *    .
-     .     *   |  18   |   .     .
-        .      |  RIRI |      *     .
-     *    .    |_______|   .    .
-   .       .   /       \      .     *
-        .     /  *   *  \   .     .
-     *       /___________\      *
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Surprise Box</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #070812;
+      color: #fff6fa;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .scene {
+      position: relative;
+      width: min(92vw, 520px);
+      aspect-ratio: 1 / 1;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 14px;
+      background: radial-gradient(circle at 50% 35%, #171b33 0%, #090b16 75%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 42px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.85);
+    }
+
+    #fxCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Message card inside/above the opened box */
+    .letter-btn {
+      position: relative;
+      z-index: 4;
+      background: #fff4e6;
+      color: #4a152b;
+      border: 2px solid #ff7eb6;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      transform: translateY(24px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.35s ease, opacity 0.35s ease, background 0.2s ease;
+      margin-bottom: 18px;
+    }
+
+    .scene.open .letter-btn {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .letter-btn:hover {
+      background: #ffe6f0;
+    }
+
+    /* Gift Box */
+    .box-wrap {
+      position: relative;
+      z-index: 3;
+      width: 150px;
+      height: 120px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .box-lid {
+      position: absolute;
+      top: 0;
+      left: -8px;
+      width: 166px;
+      height: 34px;
+      background: #ff4da6;
+      border-radius: 6px;
+      box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), 0 6px 14px rgba(0, 0, 0, 0.4);
+      transform-origin: left bottom;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 2;
+    }
+
+    .box-lid::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0;
+      transform: translateX(-50%);
+      width: 24px;
+      height: 100%;
+      background: #ffd166;
+    }
+
+    .scene.open .box-lid {
+      transform: translate(-18px, -42px) rotate(-36deg);
+    }
+
+    .box-body {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 150px;
+      height: 92px;
+      background: #e11d64;
+      border-radius: 0 0 8px 8px;
+      box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.22), 0 12px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .box-body::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0;
+      transform: translateX(-50%);
+      width: 24px;
+      height: 100%;
+      background: #ffd166;
+    }
+
+    .hint {
+      position: absolute;
+      bottom: 12px;
+      z-index: 4;
+      font-size: 0.78rem;
+      color: rgba(255, 240, 248, 0.75);
+      pointer-events: none;
+    }
+
+    /* Opened Message Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 4, 10, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 10;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(88vw, 380px);
+      background: #fff9f2;
+      color: #2c1020;
+      border-radius: 14px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+      border: 2px solid #ff6fb1;
+    }
+
+    .modal-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #d61c6c;
+      margin-bottom: 10px;
+      letter-spacing: 0.5px;
+    }
+
+    .modal-sub {
+      font-size: 0.95rem;
+      color: #4d2236;
+      margin-bottom: 18px;
+      line-height: 1.6;
+    }
+
+    .close-btn {
+      background: #d61c6c;
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 7px 18px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .close-btn:hover {
+      background: #b51459;
+    }
+  </style>
+</head>
+<body>
+  <div class="scene" id="scene">
+    <canvas id="fxCanvas"></canvas>
+
+    <button class="letter-btn" id="openLetterBtn" type="button">✉️ Open Message</button>
+
+    <div class="box-wrap" id="giftBox" title="Click to open">
+      <div class="box-lid"></div>
+      <div class="box-body"></div>
+    </div>
+
+    <div class="hint" id="hintText">Tap the box to open</div>
+  </div>
+
+  <div class="modal-backdrop" id="letterModal">
+    <div class="modal-card">
+      <div class="modal-title">Happy Birthday!</div>
+      <div class="modal-sub">Wishing you a year full of joy, success, and bright days ahead.</div>
+      <button class="close-btn" id="closeLetterBtn" type="button">Close</button>
+    </div>
+  </div>
+
+  <script>
+    const scene = document.getElementById("scene");
+    const giftBox = document.getElementById("giftBox");
+    const openLetterBtn = document.getElementById("openLetterBtn");
+    const letterModal = document.getElementById("letterModal");
+    const closeLetterBtn = document.getElementById("closeLetterBtn");
+    const hintText = document.getElementById("hintText");
+    const canvas = document.getElementById("fxCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let width = 0;
+    let height = 0;
+
+    function resize() {
+      const rect = scene.getBoundingClientRect();
+      width = canvas.width = rect.width;
+      height = canvas.height = rect.height;
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    const balloons = [];
+    const confetti = [];
+    const balloonColors = ["#ff4da6", "#ffd166", "#38bdf8", "#a855f7", "#34d399", "#fb7185"];
+    const confettiColors = ["#ff4da6", "#ffd166", "#00e5ff", "#c084fc", "#4ade80", "#fb923c"];
+
+    function launchSurprise() {
+      const originX = width * 0.5;
+      const originY = height - 115;
+
+      // Flying balloons
+      for (let i = 0; i < 12; i++) {
+        balloons.push({
+          x: originX + (Math.random() - 0.5) * 90,
+          y: originY + (Math.random() - 0.5) * 20,
+          vx: (Math.random() - 0.5) * 2.2,
+          vy: -(2.4 + Math.random() * 2.2),
+          rX: 14 + Math.random() * 5,
+          rY: 18 + Math.random() * 6,
+          swayPhase: Math.random() * Math.PI * 2,
+          color: balloonColors[i % balloonColors.length],
+          alpha: 1
+        });
+      }
+
+      // Popper confetti burst
+      for (let i = 0; i < 65; i++) {
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.5;
+        const speed = 3 + Math.random() * 6.5;
+        confetti.push({
+          x: originX,
+          y: originY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          g: 0.14,
+          w: 5 + Math.random() * 5,
+          h: 8 + Math.random() * 6,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.25,
+          color: confettiColors[i % confettiColors.length],
+          alpha: 1
+        });
+      }
+    }
+
+    giftBox.addEventListener("click", () => {
+      const isOpen = scene.classList.toggle("open");
+      if (isOpen) {
+        hintText.textContent = "Tap the message to read • Tap box to close";
+        launchSurprise();
+      } else {
+        hintText.textContent = "Tap the box to open";
+      }
+    });
+
+    openLetterBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      letterModal.classList.add("show");
+    });
+
+    closeLetterBtn.addEventListener("click", () => {
+      letterModal.classList.remove("show");
+    });
+
+    letterModal.addEventListener("click", (e) => {
+      if (e.target === letterModal) {
+        letterModal.classList.remove("show");
+      }
+    });
+
+    let t = 0;
+    function loop() {
+      t += 0.03;
+      ctx.clearRect(0, 0, width, height);
+
+      // Draw balloons
+      for (let i = balloons.length - 1; i >= 0; i--) {
+        const b = balloons[i];
+        b.x += b.vx + Math.sin(t * 2.2 + b.swayPhase) * 0.65;
+        b.y += b.vy;
+        b.vy *= 0.992;
+        if (b.y < 70) {
+          b.alpha -= 0.015;
+        }
+        if (b.alpha <= 0 || b.y < -60) {
+          balloons.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, b.alpha);
+
+        // String
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y + b.rY
