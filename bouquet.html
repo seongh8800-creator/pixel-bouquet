@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixel Tulip Bouquet</title>
+<style>
+  body {
+    margin: 0;
+    background: #0d0b14;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+  }
+  canvas {
+    image-rendering: pixelated;
+    box-shadow: 0 0 40px rgba(255, 130, 160, 0.25);
+  }
+</style>
+</head>
+<body>
+<canvas id="c" width="160" height="160" style="width: 360px; height: 360px;"></canvas>
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+const PALETTE = {
+  ".": null,
+  "k": "#1c121d",
+  "g": "#2d6a4f",
+  "G": "#52b788",
+  "l": "#95d5b2",
+  "r": "#c9184a",
+  "R": "#ff4d6d",
+  "p": "#ff8fa3",
+  "y": "#ffb703",
+  "Y": "#ffe66d",
+  "w": "#fff0f3",
+  "b": "#8d5b4c",
+  "B": "#b07d62",
+  "t": "#e6ccb2"
+};
+
+const TULIP_RED = [
+  "..k...k..k..",
+  ".kRrkkRRkkp.",
+  "kRRppRRppRRk",
+  "kRppwwwwpppRk",
+  "krrrrRRRRrrrk",
+  ".krrrrrrrrrk.",
+  "..krrrrrrk..",
+  "...krrrrk...",
+  "....kggk....",
+  "....kggk...."
+];
+
+const TULIP_PINK = [
+  "..k...k..k..",
+  ".kppkkppkkw.",
+  "kppwwppwwppk",
+  "kpwwwwwwwwppk",
+  "kppppRRRRppppk",
+  ".kpppppppppk.",
+  "..kppppppk..",
+  "...kppppk...",
+  "....kggk....",
+  "....kggk...."
+];
+
+const TULIP_YELLOW = [
+  "..k...k..k..",
+  ".kYYkkYYkkw.",
+  "kYYwwYYwwYYk",
+  "kYwwwwwwwwYYk",
+  "kyyyyYYYYyyyyk",
+  ".kyyyyyyyyyk.",
+  "..kyyyyyyyk..",
+  "...kyyyyyk...",
+  "....kggk....",
+  "....kggk...."
+];
+
+const BOUQUET_BASE = [
+  "......kk......",
+  ".....kGGk.....",
+  "....kGggGk....",
+  "...kGggggGk...",
+  "..kttBBBBttk..",
+  ".kttttBBBBtttk",
+  "..kbbBBBBbbk..",
+  "...kbbBBBbk...",
+  "....kbbbbk....",
+  ".....kkkk....."
+];
+
+const sparkles = Array.from({ length: 18 }, (_, i) => ({
+  x: (i * 23) % 160,
+  y: (i * 31) % 160,
+  phase: i * 0.7,
+  speed: 0.02 + (i % 4) * 0.008
+}));
+
+function drawSprite(grid, ox, oy, sway = 0) {
+  for (let r = 0; r < grid.length; r++) {
+    const row = grid[r];
+    const rowSway = Math.round(sway * (1 - r / grid.length));
+    for (let c = 0; c < row.length; c++) {
+      const color = PALETTE[row[c]];
+      if (!color) continue;
+      ctx.fillStyle = color;
+      ctx.fillRect(ox + c + rowSway, oy + r, 1, 1);
+    }
+  }
+}
+
+function drawStem(x1, y1, x2, y2, sway) {
+  ctx.strokeStyle = "#2d6a4f";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.quadraticCurveTo((x1 + x2) / 2 + sway, (y1 + y2) / 2, x2 + sway, y2);
+  ctx.stroke();
+}
+
+let t = 0;
+function render() {
+  t += 0.04;
+  ctx.fillStyle = "#0d0b14";
+  ctx.fillRect(0, 0, 160, 160);
+
+  for (let y = 112; y < 160; y += 4) {
+    ctx.fillStyle = y % 8 === 0 ? "#151122" : "#120e1d";
+    ctx.fillRect(0, y, 160, 4);
+  }
+
+  const sway = Math.sin(t) * 2.2;
+
+  drawStem(78, 106, 56, 54, sway);
+  drawStem(80, 106, 80, 44, sway * 0.8);
+  drawStem(82, 106, 104, 56, sway);
+
+  ctx.fillStyle = "#52b788";
+  ctx.fillRect(46 + Math.round(sway * 0.5), 86, 14, 4);
+  ctx.fillRect(42 + Math.round(sway * 0.5), 82, 8, 4);
+  ctx.fillStyle = "#2d6a4f";
+  ctx.fillRect(44 + Math.round(sway * 0.5), 88, 12, 3);
+
+  ctx.fillStyle = "#52b788";
+  ctx.fillRect(98 + Math.round(sway * 0.5), 84, 14, 4);
+  ctx.fillRect(108 + Math.round(sway * 0.5), 80, 8, 4);
+  ctx.fillStyle = "#2d6a4f";
+  ctx.fillRect(102 + Math.round(sway * 0.5), 86, 12, 3);
+
+  drawSprite(TULIP_PINK, 50, 46, sway);
+  drawSprite(TULIP_RED, 74, 36, sway * 0.8);
+  drawSprite(TULIP_YELLOW, 98, 48, sway);
+
+  drawSprite(BOUQUET_BASE, 73, 98, 0);
+
+  for (const s of sparkles) {
+    const alpha = (Math.sin(t * 1.6 + s.phase) + 1) * 0.5;
+    if (alpha > 0.55) {
+      ctx.fillStyle = alpha > 0.82 ? "#ffe66d" : "#ff8fa3";
+      const px = Math.floor(s.x);
+      const py = Math.floor((s.y + t * 8 * s.speed * 10) % 145);
+      ctx.fillRect(px, py, 2, 2);
+    }
+  }
+
+  requestAnimationFrame(render);
+}
+
+render();
+</script>
+</body>
+</html>
